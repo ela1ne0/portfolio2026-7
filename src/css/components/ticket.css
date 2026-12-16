@@ -5,28 +5,36 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 5%, 34px);
   padding: 20px 16px;
+  /* the ticket composition (instruction + card + hand) scales as one unit
+     off this panel's width, so a big monitor gets a scaled-up copy of the
+     laptop layout instead of a horizontally stretched card */
+  container-type: inline-size;
+}
+
+/* --u = "1 design pixel". The ticket was designed at ~390px wide (its size
+   on the laptop); every size inside it is written as N * --u, so at 390px
+   it renders exactly as before and at any other width everything (text,
+   padding, notches, stamp, hand) grows/shrinks together.
+   min(..., 70vh) only kicks in on very wide + short windows, so the
+   scaled-up ticket can't outgrow the panel's height. */
+.ticket-instruction,
+.ticket-anchor {
+  --ticket-w: min(70cqw, 70vh);
+  --u: calc(var(--ticket-w) / 390);
 }
 
 .panel-ticket__hand {
-  /* pinned to .panel-ticket's own bottom-right corner (a direct child of
-     the panel, not of .ticket-anchor) so the arm always comes in from the
-     panel's corner no matter how the ticket card resizes.
-     width: 45% of the ticket card's width, i.e. 0.45 × min(70%, 400px),
-     so the hand stays at the same scale relative to the ticket.
-     translate: hangs ~19% of the hand off the right edge and ~30% off the
-     bottom edge (clipped by .panel's overflow: hidden) — the same amount
-     that was cut off in the original laptop composition, so the sleeve
-     runs off the panel edge instead of ending mid-panel. (The old
-     translate(78%, 70%) was tuned for the ticket's corner; from the
-     panel's corner it pushed almost the whole hand off-canvas.) */
+  /* anchored to the ticket's own bottom-right corner (child of
+     .ticket-anchor), sized off the ticket — since the ticket now scales
+     uniformly, the hand scales with it and keeps the exact laptop
+     composition at every size */
   position: absolute;
   bottom: 0;
   right: 0;
-  width: min(31.5%, 180px);
+  width: 45%;
   height: auto;
-  transform: translate(19%, 30%);
+  transform: translate(78%, 70%);
   transform-origin: bottom right;
   pointer-events: none;
   z-index: 9;
@@ -66,7 +74,7 @@
 }
 .ticket-instruction__img {
   display: inline-block;
-  height: clamp(20px, 3.6vw, 36px);
+  height: calc(36 * var(--u));
   width: auto;
   max-width: 90%;
 }
@@ -78,20 +86,15 @@
 
 .ticket-anchor {
   position: relative;
-  /* 70% of the ticket panel's own box, which itself scales with the full
-     browser width — on a wide external monitor that compounds into a
-     ticket (and the hand image, sized off this same box) blown up far
-     past its normal size. Capping it keeps the modest shrink/grow across
-     ordinary window sizes but stops it scaling past a "normal" laptop's
-     rendered size. */
-  width: min(70%, 400px);
+  width: var(--ticket-w);
+  margin-top: calc(20 * var(--u));
   flex-shrink: 0;
 }
 
 .ticket-card {
   position: relative;
-  border: 2px solid #1a52d4;
-  border-radius: 8px;
+  border: calc(2 * var(--u)) solid #1a52d4;
+  border-radius: calc(8 * var(--u));
   overflow: hidden;
   background: #fff;
   animation: ticketPulse 2s ease-in-out infinite;
@@ -99,8 +102,8 @@
 .ticket-card::before {
   content: "";
   position: absolute;
-  inset: -3px;
-  border: 2px solid var(--blue);
+  inset: calc(-3 * var(--u));
+  border: calc(2 * var(--u)) solid var(--blue);
   border-radius: inherit;
   filter: url(#roughen);
   pointer-events: none;
@@ -111,7 +114,7 @@
 }
 @keyframes ticketPulse {
   0%,100% { box-shadow: 0 0 0 0px rgba(26,82,212,0.2); }
-  50%      { box-shadow: 0 0 0 6px rgba(26,82,212,0.12); }
+  50%      { box-shadow: 0 0 0 calc(6 * var(--u)) rgba(26,82,212,0.12); }
 }
 
 /* scan */
@@ -156,59 +159,59 @@
 
 /* ticket content */
 .t-top {
-  padding: 10px 12px 8px;
-  padding-right: 68px;
+  padding: calc(10 * var(--u)) calc(12 * var(--u)) calc(8 * var(--u));
+  padding-right: calc(68 * var(--u));
   border-bottom: 1px dashed rgba(26,82,212,0.22);
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: calc(8 * var(--u));
 }
 .t-lbl {
-  font-size: 6px;
+  font-size: calc(6 * var(--u));
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: rgba(26,82,212,0.45);
-  margin-bottom: 3px;
+  margin-bottom: calc(3 * var(--u));
   font-family: var(--font-mono);
 }
 .t-station {
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: calc(18 * var(--u));
   font-weight: 700;
   color: var(--blue);
   line-height: 1;
 }
-.t-sm { font-size: 9px; padding-top: 4px; }
+.t-sm { font-size: calc(9 * var(--u)); padding-top: calc(4 * var(--u)); }
 .t-arrow {
-  font-size: 11px;
+  font-size: calc(11 * var(--u));
   color: rgba(26,82,212,0.4);
   align-self: center;
-  padding-top: 12px;
+  padding-top: calc(12 * var(--u));
   flex-shrink: 0;
 }
 .t-roundtrip { align-self: center; }
 .t-mid {
-  padding: 8px 12px;
+  padding: calc(8 * var(--u)) calc(12 * var(--u));
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 6px;
+  gap: calc(6 * var(--u));
   border-bottom: 1px dashed rgba(26,82,212,0.22);
-  padding-right: 68px;
+  padding-right: calc(68 * var(--u));
 }
 .t-field-val {
-  font-size: 12px;
+  font-size: calc(12 * var(--u));
   color: var(--blue);
-  margin-top: 2px;
+  margin-top: calc(2 * var(--u));
   font-family: var(--font-mono);
   line-height: 1.2;
 }
 .live-dot {
   display: inline-block;
-  width: 5px;
-  height: 5px;
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
   border-radius: 50%;
   background: #1a52d4;
-  margin-right: 4px;
+  margin-right: calc(4 * var(--u));
   animation: livePulse 2s ease-in-out infinite;
   vertical-align: middle;
   flex-shrink: 0;
@@ -220,52 +223,52 @@
 }
 .t-bold { font-weight: 700; }
 .t-bot {
-  padding: 8px 12px;
+  padding: calc(8 * var(--u)) calc(12 * var(--u));
   display: grid;
-  grid-template-columns: 1fr 60px;
+  grid-template-columns: 1fr calc(60 * var(--u));
   align-items: center;
 }
 .t-name-italic {
   font-family: var(--font-hand);
-  font-size: 15px;
+  font-size: calc(15 * var(--u));
   color: var(--blue);
 }
 .t-num {
-  font-size: 8px;
+  font-size: calc(8 * var(--u));
   color: rgba(26,82,212,0.3);
   letter-spacing: 0.06em;
   text-align: right;
-  padding-right: 4px;
+  padding-right: calc(4 * var(--u));
   font-family: var(--font-mono);
 }
 
 /* perf stub */
 .t-stub {
   position: absolute;
-  right: 52px;
+  right: calc(52 * var(--u));
   top: 0; bottom: 0;
   width: 1px;
   background-image: repeating-linear-gradient(
     to bottom,
     rgba(26,82,212,0.25) 0px,
-    rgba(26,82,212,0.25) 4px,
-    transparent 4px,
-    transparent 8px
+    rgba(26,82,212,0.25) calc(4 * var(--u)),
+    transparent calc(4 * var(--u)),
+    transparent calc(8 * var(--u))
   );
 }
 .t-notch {
   position: absolute;
-  width: 20px;
-  height: 20px;
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
   border-radius: 50%;
   background: #1a52d4;
   border: none;
   z-index: 3;
-  right: -10px;
+  right: calc(-10 * var(--u));
 }
-.t-notch { right: 42px; }
-.t-notch.top { top: -10px; }
-.t-notch.bot { bottom: -10px; }
+.t-notch { right: calc(42 * var(--u)); }
+.t-notch.top { top: calc(-10 * var(--u)); }
+.t-notch.bot { bottom: calc(-10 * var(--u)); }
 
 /* stamp */
 .stamp-overlay {
@@ -292,8 +295,8 @@
   100% { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) scale(1); }
 }
 .stamp-ring {
-  width: 80px;
-  height: 80px;
+  width: calc(80 * var(--u));
+  height: calc(80 * var(--u));
   filter: url(#roughen);
 }
 .stamp-ring__img {
@@ -343,4 +346,13 @@
   #ticket-reset {
     bottom: 6px;
   }
+  /* mobile keeps its old fixed-pixel ticket (70% wide, 1 design px = 1px)
+     and old 14px gap — the uniform scaling is a desktop thing */
+  .ticket-instruction,
+  .ticket-anchor {
+    --ticket-w: 70cqw;
+    --u: 1px;
+  }
+  .ticket-anchor { margin-top: 14px; }
+  .ticket-instruction__img { height: clamp(20px, 3.6vw, 36px); }
 }
