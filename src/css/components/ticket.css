@@ -67,7 +67,13 @@
 
 .ticket-anchor {
   position: relative;
-  width: 70%;
+  /* 70% of the ticket panel's own box, which itself scales with the full
+     browser width — on a wide external monitor that compounds into a
+     ticket (and the hand image, sized off this same box) blown up far
+     past its normal size. Capping it keeps the modest shrink/grow across
+     ordinary window sizes but stops it scaling past a "normal" laptop's
+     rendered size. */
+  width: min(70%, 400px);
   flex-shrink: 0;
 }
 
