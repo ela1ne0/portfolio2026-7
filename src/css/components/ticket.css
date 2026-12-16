@@ -10,10 +10,17 @@
 }
 
 .panel-ticket__hand {
+  /* pinned to .panel-ticket's own corner (it's now a direct child of that
+     box, not of .ticket-anchor) so it stays put in the panel's corner no
+     matter how the ticket card itself resizes — previously it was sized
+     and positioned off the ticket card's own shrinking/growing box, so it
+     drifted away from the card instead of just scaling with it. Capped the
+     same way as the ticket card so it doesn't balloon on a wide monitor
+     either. */
   position: absolute;
   bottom: 0;
   right: 0;
-  width: 45%;
+  width: min(28%, 180px);
   height: auto;
   transform: translate(78%, 70%);
   transform-origin: bottom right;
