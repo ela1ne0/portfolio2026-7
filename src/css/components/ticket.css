@@ -10,19 +10,23 @@
 }
 
 .panel-ticket__hand {
-  /* pinned to .panel-ticket's own corner (it's now a direct child of that
-     box, not of .ticket-anchor) so it stays put in the panel's corner no
-     matter how the ticket card itself resizes — previously it was sized
-     and positioned off the ticket card's own shrinking/growing box, so it
-     drifted away from the card instead of just scaling with it. Capped the
-     same way as the ticket card so it doesn't balloon on a wide monitor
-     either. */
+  /* pinned to .panel-ticket's own bottom-right corner (a direct child of
+     the panel, not of .ticket-anchor) so the arm always comes in from the
+     panel's corner no matter how the ticket card resizes.
+     width: 45% of the ticket card's width, i.e. 0.45 × min(70%, 400px),
+     so the hand stays at the same scale relative to the ticket.
+     translate: hangs ~19% of the hand off the right edge and ~30% off the
+     bottom edge (clipped by .panel's overflow: hidden) — the same amount
+     that was cut off in the original laptop composition, so the sleeve
+     runs off the panel edge instead of ending mid-panel. (The old
+     translate(78%, 70%) was tuned for the ticket's corner; from the
+     panel's corner it pushed almost the whole hand off-canvas.) */
   position: absolute;
   bottom: 0;
   right: 0;
-  width: min(28%, 180px);
+  width: min(31.5%, 180px);
   height: auto;
-  transform: translate(78%, 70%);
+  transform: translate(19%, 30%);
   transform-origin: bottom right;
   pointer-events: none;
   z-index: 9;
