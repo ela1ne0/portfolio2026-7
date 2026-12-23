@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nav Branch Prototype | Elaine Yu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  /* ── copied from src/css/tokens.css + layout.css so the prototype matches the live nav ── */
+  :root { --blue: #1a52d4; --blue-dark: #153fb0; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--blue);
+    font-family: 'Space Mono', monospace;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .train-nav {
+    position: relative;
+    z-index: 20;            /* NEW: so the hover branch draws over the page below */
+    flex-shrink: 0;
+    padding: 30px 0 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    transition: padding-bottom 0.35s ease;
+  }
+  /* on the writing page the branch is always shown, so the nav makes room
+     for it instead of overlapping the page */
+  .train-nav.branch-pinned { padding-bottom: 38px; }
+  .train-nav__track { position: relative; }
+  .train-nav__line {
+    position: absolute; top: 8px; left: 0; right: 0;
+    height: 1.5px; background: rgba(255,255,255,0.22);
+  }
+  .train-nav__fill {
+    position: absolute; top: 8px; left: 0;
+    height: 1.5px; background: #fff;
+    width: 0;
+    transition: width 0.8s ease;
+  }
+  .train-nav__stops {
+    list-style: none; display: flex; justify-content: space-between;
+    position: relative; padding: 0 28px 0 44px;
+  }
+  .train-nav__stop { display: flex; justify-content: center; flex: 1; }
+  .train-nav__stop a {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px; text-decoration: none; cursor: pointer;
+  }
+  .train-nav__dot {
+    position: relative; width: 18px; height: 18px; border-radius: 50%;
+    background-color: var(--blue);
+    border: 2px solid rgba(255,255,255,0.4);
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.3s, box-shadow 0.3s;
+  }
+  .train-nav__dot::after {
+    content: ""; position: absolute; top: 50%; left: 50%;
+    width: 6px; height: 6px; border-radius: 50%; background: #fff;
+    transform: translate(-50%, -50%) scale(0); transition: transform 0.2s ease;
+  }
+  .train-nav__stop a:hover .train-nav__dot { border-color: rgba(255,255,255,0.7); transform: translateY(2px) scale(1.15); }
+  .train-nav__stop a:hover .train-nav__dot::after { transform: translate(-50%, -50%) scale(1); }
+  .train-nav__stop.is-active .train-nav__dot {
+    background: #fff; border-color: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,0.15);
+  }
+  .train-nav__label {
+    font-size: 12px; color: rgba(255,255,255,0.6); display: block; line-height: 1;
+    transition: color 0.3s;
+  }
+  .train-nav__stop.is-active .train-nav__label { color: #fff; }
+
+  /* ── NEW: branch line off the play stop ── */
+  .train-nav__branch {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+    overflow: visible; pointer-events: none;
+  }
+  .train-nav__branch path { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+  .train-nav__branch-base {
+    stroke: rgba(255,255,255,0.22);
+    transition: stroke-dashoffset 0.35s ease;   /* draws in from the play dot */
+  }
+  .train-nav__branch-fill {
+    stroke: #fff;
+    transition: stroke-dashoffset 0.6s ease;
+  }
+  /* invisible fat stroke along the branch so the mouse can travel from play
+     to writing without the branch closing */
+  .train-nav__branch-hit {
+    stroke: transparent; stroke-width: 26 !important; stroke-linecap: round;
+    pointer-events: none;
+  }
+  .train-nav.branch-open .train-nav__branch-hit,
+  .train-nav.branch-pinned .train-nav__branch-hit { pointer-events: stroke; }
+  /* the branch stop reuses .train-nav__stop styling, but is placed by JS at
+     the end of the branch instead of sitting in the flex row */
+  .train-nav__stop--branch {
+    position: absolute; flex: none;
+    transform: translate(-50%, -4px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
+  }
+  .train-nav.branch-open .train-nav__stop--branch,
+  .train-nav.branch-pinned .train-nav__stop--branch {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: opacity 0.25s ease 0.18s, transform 0.25s ease 0.18s, visibility 0s;
+  }
+
+  /* ── page placeholder (just context, not part of the nav) ── */
+  .page-body { flex: 1; display: grid; grid-template-columns: 200px 1fr; min-height: 0; }
+  .left-col { padding: 28px 16px 24px 28px; }
+  .left-name { font-family: 'Noto Serif JP', serif; font-size: 44px; font-weight: 300; line-height: 1.05; }
+  .left-caption { margin-top: 14px; font-size: 12px; line-height: 1.7; color: rgba(255,255,255,0.65); }
+  .content { padding: 20px 40px 36px 12px; display: flex; flex-direction: column; gap: 14px; }
+  .panel { background: #fff; border-radius: 6px; flex: 1; position: relative; overflow: hidden;
+           display: flex; align-items: center; justify-content: center; color: var(--blue); }
+  .panel h1 { font-family: 'Noto Serif JP', serif; font-weight: 300; font-size: 48px; }
+  .panel p { font-size: 12px; opacity: 0.55; margin-top: 8px; text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .train-nav__fill, .train-nav__branch-fill, .train-nav__branch-base,
+    .train-nav__stop--branch, .train-nav { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="train-nav" aria-label="Main">
+  <div class="train-nav__track">
+    <div class="train-nav__line" aria-hidden="true"></div>
+    <div class="train-nav__fill"></div>
+
+    <svg class="train-nav__branch" aria-hidden="true">
+      <path class="train-nav__branch-base" />
+      <path class="train-nav__branch-fill" />
+      <path class="train-nav__branch-hit" />
+    </svg>
+
+    <ol class="train-nav__stops">
+      <li class="train-nav__stop" data-page="home"><a><span class="train-nav__dot"></span><span class="train-nav__label">home</span></a></li>
+      <li class="train-nav__stop" data-page="work"><a><span class="train-nav__dot"></span><span class="train-nav__label">work</span></a></li>
+      <li class="train-nav__stop" data-page="about"><a><span class="train-nav__dot"></span><span class="train-nav__label">about</span></a></li>
+      <li class="train-nav__stop" data-page="play" id="stop-play"><a><span class="train-nav__dot"></span><span class="train-nav__label">play</span></a></li>
+      <!-- branch stop: lives in the same list for semantics, positioned by JS -->
+      <li class="train-nav__stop train-nav__stop--branch" data-page="writing" id="stop-writing"><a><span class="train-nav__dot"></span><span class="train-nav__label">writing</span></a></li>
+    </ol>
+  </div>
+</nav>
+
+<div class="page-body">
+  <aside class="left-col">
+    <div class="left-name">Elaine<br>Yu.</div>
+    <div class="left-caption">"I care about design that feels fun!"</div>
+  </aside>
+  <main class="content">
+    <div class="panel"><div><h1 id="page-title">play</h1><p>placeholder page — hover the play stop to reveal the writing branch</p></div></div>
+  </main>
+</div>
+
+<script>
+(function () {
+  const ORDER = ['home', 'work', 'about', 'play'];   // main line
+  const BRANCH_FROM = 'play';                         // junction stop
+  const DROP = 28;     // how far the branch falls below the main line (px)
+  const RUN  = 74;     // horizontal run after the drop (px)
+
+  const track  = document.querySelector('.train-nav__track');
+  const fill   = document.querySelector('.train-nav__fill');
+  const base   = document.querySelector('.train-nav__branch-base');
+  const bfill  = document.querySelector('.train-nav__branch-fill');
+  const hit    = document.querySelector('.train-nav__branch-hit');
+  const nav    = document.querySelector('.train-nav');
+  const play   = document.getElementById('stop-play');
+  const write  = document.getElementById('stop-writing');
+  const title  = document.getElementById('page-title');
+  const stops  = [...document.querySelectorAll('.train-nav__stop')];
+
+  let current = 'play';
+  let branchLen = 0;
+
+  function center(el) {
+    const t = track.getBoundingClientRect();
+    const r = el.querySelector('.train-nav__dot').getBoundingClientRect();
+    return { x: r.left + r.width / 2 - t.left, y: r.top + r.height / 2 - t.top };
+  }
+
+  function layout() {
+    const p = center(play);
+    const end = { x: p.x + DROP + RUN, y: p.y + DROP };
+    const d = `M ${p.x} ${p.y} L ${p.x + DROP} ${p.y + DROP} L ${end.x} ${end.y}`;
+    [base, bfill, hit].forEach(el => el.setAttribute('d', d));
+    branchLen = bfill.getTotalLength();
+    bfill.style.strokeDasharray = branchLen;
+    base.style.strokeDasharray = branchLen;
+
+    // park the writing stop's dot centre on the end of the branch
+    write.style.left = end.x + 'px';
+    write.style.top = (end.y - 9) + 'px';   // 9 = half the 18px dot
+    render(false);
+  }
+
+  function mainFillTo(page) {
+    const t = track.getBoundingClientRect();
+    const idx = ORDER.indexOf(page);
+    if (idx < 0) return 0;
+    const el = stops.find(s => s.dataset.page === page);
+    return center(el).x / t.width * 100;
+  }
+
+  function render(animate = true) {
+    const onBranch = current === 'writing';
+    const mainTarget = onBranch ? BRANCH_FROM : current;
+    if (!animate) { fill.style.transition = 'none'; bfill.style.transition = 'none'; }
+    fill.style.width = mainFillTo(mainTarget) + '%';
+    bfill.style.strokeDashoffset = onBranch ? 0 : branchLen;
+    if (!animate) { void fill.offsetWidth; fill.style.transition = ''; bfill.style.transition = ''; }
+    nav.classList.toggle('branch-pinned', onBranch);
+    syncBranch();
+    stops.forEach(s => s.classList.toggle('is-active', s.dataset.page === current));
+    title.textContent = current;
+  }
+
+  // travel like a train: leave the branch before moving along the main line,
+  // and reach the junction before turning onto the branch
+  function go(page) {
+    if (page === current) return;
+    const wasOnBranch = current === 'writing';
+    const toBranch = page === 'writing';
+    if (wasOnBranch && !toBranch && page !== BRANCH_FROM) {
+      current = BRANCH_FROM; render();            // back up to the junction first
+      setTimeout(() => { current = page; render(); }, 600);
+    } else if (toBranch && current !== BRANCH_FROM) {
+      current = BRANCH_FROM; render();            // run to the junction first
+      setTimeout(() => { current = page; render(); }, 800);
+    } else {
+      current = page; render();
+    }
+  }
+
+  // ── hover reveal ──
+  let hovering = false, closeTimer = null;
+  function syncBranch() {
+    const open = hovering || current === 'writing';
+    nav.classList.toggle('branch-open', open);
+    base.style.strokeDashoffset = open ? 0 : branchLen;
+  }
+  function openBranch()  { clearTimeout(closeTimer); hovering = true; syncBranch(); }
+  function closeBranch() {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => { hovering = false; syncBranch(); }, 250);
+  }
+  [play.querySelector('a'), write, hit].forEach(el => {
+    el.addEventListener('mouseenter', openBranch);
+    el.addEventListener('mouseleave', closeBranch);
+  });
+  // keyboard: tabbing onto play (or writing) shows the branch too
+  [play, write].forEach(el => {
+    el.addEventListener('focusin', openBranch);
+    el.addEventListener('focusout', closeBranch);
+  });
+  stops.forEach(s => { const a = s.querySelector('a'); a.tabIndex = 0; });
+
+  stops.forEach(s => s.querySelector('a').addEventListener('click', () => go(s.dataset.page)));
+  window.addEventListener('resize', layout);
+  document.fonts?.ready.then(layout);
+  layout();
+})();
+</script>
+</body>
+</html>
