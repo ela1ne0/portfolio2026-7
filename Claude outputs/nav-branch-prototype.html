@@ -170,6 +170,8 @@
   const BRANCH_FROM = 'play';                         // junction stop
   const DROP = 28;     // how far the branch falls below the main line (px)
   const RUN  = 74;     // horizontal run after the drop (px)
+  const JUNCTION = 16; // branch leaves the main line this far right of the play dot's centre,
+                       // so the diagonal clears the "play" label instead of brushing it
 
   const track  = document.querySelector('.train-nav__track');
   const fill   = document.querySelector('.train-nav__fill');
@@ -193,8 +195,9 @@
 
   function layout() {
     const p = center(play);
-    const end = { x: p.x + DROP + RUN, y: p.y + DROP };
-    const d = `M ${p.x} ${p.y} L ${p.x + DROP} ${p.y + DROP} L ${end.x} ${end.y}`;
+    const j = p.x + JUNCTION;
+    const end = { x: j + DROP + RUN, y: p.y + DROP };
+    const d = `M ${p.x} ${p.y} L ${j} ${p.y} L ${j + DROP} ${p.y + DROP} L ${end.x} ${end.y}`;
     [base, bfill, hit].forEach(el => el.setAttribute('d', d));
     branchLen = bfill.getTotalLength();
     bfill.style.strokeDasharray = branchLen;
