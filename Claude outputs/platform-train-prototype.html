@@ -35,6 +35,9 @@
     font-size: clamp(9px, 0.8vw, 12px); letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.8;
     color: rgba(255,255,255,0.75); pointer-events: none;
   }
+  .push { display: inline-block; width: 64px; height: 3px; margin-left: 8px; vertical-align: middle; background: rgba(255,255,255,0.25); opacity: 0; transition: opacity .3s; }
+  .push i { display: block; height: 100%; width: 0; background: #fff; }
+  .push.on { opacity: 1; }
   .controls {
     position: absolute; inset: 3% 2.2% auto auto; width: auto; height: auto;
     display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 60%;
@@ -73,7 +76,8 @@
     <label><input type="checkbox" id="chk-dims" checked /> dimensions</label>
     <label><input type="checkbox" id="chk-path" /> track path</label>
   </div>
-  <div class="hud">scroll or drag to move the train · click a door to open or close it<br>prototype — general shape only</div>
+  <div class="hud"><span id="hint">scroll to bring the train in</span> · click a door to open or close it
+    <span class="push" id="push" aria-hidden="true"><i></i></span><br>prototype — general shape only</div>
   <div class="scrub"><span>position</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Train position" /></div>
 </div>
 
@@ -619,7 +623,14 @@
   }
 
   /* ───────────────────────── state + input ───────────────────────── */
-  let px = PX_HIDDEN, target = PX_STOP, rate = 1.4, departing = false, speed = 0, arrivedOpen = false;
+  /* the scroll story: a train rolls into view and waits far down the tunnel (approach) → scrolling brings it
+     in, and near the platform it snaps into a proper arrival (arriving) → it stops and opens up (stopped) →
+     scrolling on builds up a little push, and past it the train departs and drives off (departing) → next train */
+  const PX_WAIT = 300;          // where a fresh train waits for you
+  const SNAP = 80;              // within this many px of the stop, scrolling hands over to a proper arrival
+  const PUSH = 300;             // how much scrolling at the platform it takes to send the train off
+  let mode = 'approach', pressure = 0, stoppedAt = 0, lastPushAt = 0;
+  let px = PX_HIDDEN, target = PX_WAIT, rate = 1.4, departing = false, speed = 0, arrivedOpen = false;
   const allDoors = cars.flatMap(c => c.userData.doors);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) px = target;
@@ -648,7 +659,20 @@
   }
 
   const clampP = v => THREE.MathUtils.clamp(v, PX_MIN, PX_MAX);
-  stage.addEventListener('wheel', e => { e.preventDefault(); target = clampP(target + e.deltaY * 0.35); rate = 5; departing = false; sDrive = null; respawnAt = 0; }, { passive: false });
+  function arrive() { mode = 'arriving'; target = PX_STOP; rate = 2.2; pressure = 0; }
+  function depart() { mode = 'departing'; departing = true; speed = 0; sDrive = null; pressure = 0; }
+  function drive(delta) {                     // delta > 0 = forward (scroll down / drag right)
+    const now = performance.now();
+    if (mode === 'approach') {
+      target = THREE.MathUtils.clamp(target + delta * 0.35, PX_HIDDEN, PX_STOP); rate = 5;
+      if (target >= PX_STOP - SNAP) arrive();
+    } else if (mode === 'stopped') {
+      if (now - stoppedAt < 700) return;      // swallow leftover momentum from the scroll that brought it in
+      pressure = Math.max(0, pressure + delta); lastPushAt = now;
+      if (pressure >= PUSH) depart();
+    }                                         // arriving / departing: the train is busy, extra scrolling is ignored
+  }
+  stage.addEventListener('wheel', e => { e.preventDefault(); drive(e.deltaY); }, { passive: false });
   // a drag only starts once the pointer has moved a few pixels, so a click on a door doesn't nudge the train
   let dragX = null, pressX = null, pressY = null;
   stage.addEventListener('pointerdown', e => { if (e.target.closest('.controls, .scrub')) return; pressX = e.clientX; pressY = e.clientY; stage.setPointerCapture(e.pointerId); });
@@ -658,13 +682,17 @@
       if (Math.hypot(e.clientX - pressX, e.clientY - pressY) < 6) return;
       dragX = pressX; stage.classList.add('dragging');
     }
-    target = clampP(target + (e.clientX - dragX) * VW / stage.clientWidth); dragX = e.clientX; rate = 6; departing = false; sDrive = null; respawnAt = 0;
+    drive((e.clientX - dragX) * VW / stage.clientWidth / 0.35); dragX = e.clientX;
   });
   const endDrag = () => { dragX = null; pressX = null; stage.classList.remove('dragging'); };
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
-  scrub.addEventListener('input', () => { target = PX_MIN + scrub.value / 1000 * (PX_MAX - PX_MIN); rate = 9; departing = false; sDrive = null; respawnAt = 0; });
-  document.getElementById('btn-arrive').addEventListener('click', () => { px = PX_HIDDEN; target = PX_STOP; rate = 1.4; departing = false; sDrive = null; respawnAt = 0; });
-  document.getElementById('btn-depart').addEventListener('click', () => { if (!departing) { departing = true; speed = 0; sDrive = null; } });
+  scrub.addEventListener('input', () => {    // debug scrubber: free positioning, but it still snaps near the platform
+    departing = false; sDrive = null; respawnAt = 0; mode = 'approach';
+    target = PX_MIN + scrub.value / 1000 * (PX_MAX - PX_MIN); rate = 9;
+    if (Math.abs(target - PX_STOP) < SNAP) arrive();
+  });
+  document.getElementById('btn-arrive').addEventListener('click', () => { departing = false; sDrive = null; respawnAt = 0; px = PX_HIDDEN; arrive(); rate = 1.4; });
+  document.getElementById('btn-depart').addEventListener('click', () => { if (mode !== 'departing') depart(); });
   document.getElementById('chk-xray').addEventListener('change', e => {
     [fillMat, solidMat].forEach(m => { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.12 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; });
   });
@@ -716,16 +744,17 @@
     return !inFront(p) || toScreen(p)[0] > VW * 1.08;
   }));
   const girl = cars[0].userData.girl;
+  const hint = document.getElementById('hint'), pushBar = document.getElementById('push'), pushFill = pushBar.firstElementChild;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const anyOpen = allDoors.some(d => d.t > 0.01) || gates.some(g => g.t > 0.01);
     if (respawnAt) {                                                             // empty platform for a beat, then the next train
-      if (now >= respawnAt) { respawnAt = 0; departing = false; sDrive = null; px = PX_HIDDEN; target = PX_STOP; rate = 1.4; arrivedOpen = false; }
+      if (now >= respawnAt) { respawnAt = 0; departing = false; sDrive = null; px = PX_HIDDEN; target = PX_WAIT; rate = 1.4; arrivedOpen = false; mode = 'approach'; }
     } else if (departing) {
       allDoors.forEach(d => d.target = 0); gates.forEach(g => g.target = 0);
       if (!anyOpen) {                                                            // doors close first, then it drives off toward you
         if (sDrive === null) sDrive = sOfPx(px);
-        speed = Math.min(speed + dt * 3.4, 26);                                  // m/s, picking up speed
+        speed = Math.min(speed + dt * 4.5, 28);                                  // m/s, picking up speed
         sDrive = Math.min(sDrive + speed * dt, TRACK_LEN);
         if (trainGone() || sDrive >= TRACK_LEN) respawnAt = now + 1200;
       }
@@ -733,11 +762,18 @@
       px += (target - px) * (1 - Math.exp(-dt * rate));
       if (isStopped()) {
         if (!arrivedOpen) { arrivedOpen = true; allDoors.forEach(d => d.target = 1); gates.forEach(g => g.target = 1); }
+        if (mode === 'arriving') { mode = 'stopped'; stoppedAt = now; pressure = 0; }
       } else {
         arrivedOpen = false; allDoors.forEach(d => d.target = 0);                // never ride with the doors open
         if (Math.abs(target - PX_STOP) > 1.2) gates.forEach(g => g.target = 0);
       }
     }
+    // hint + the little "keep scrolling" bar
+    if (now - lastPushAt > 450) pressure *= Math.exp(-dt * 1.5);                  // stop scrolling for a moment and the push fades
+    hint.textContent = mode === 'approach' ? 'scroll to bring the train in'
+      : mode === 'stopped' ? 'keep scrolling to depart' : mode === 'arriving' ? 'arriving…' : 'departing…';
+    pushBar.classList.toggle('on', mode === 'stopped' && pressure > 4);
+    pushFill.style.width = Math.min(100, pressure / PUSH * 100) + '%';
     // she sways with the train: leans forward as it brakes, back as it pulls away
     let leanTarget;
     if (sDrive !== null) {
@@ -756,7 +792,8 @@
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__train = { setPx: v => { px = target = v; departing = false; sDrive = null; respawnAt = 0; },
+  window.__train = { setPx: v => { px = target = v; departing = false; sDrive = null; respawnAt = 0; mode = Math.abs(v - PX_STOP) < 1 ? 'stopped' : 'approach'; },
+    mode: () => mode, drive, pressure: () => pressure, px: () => px,
     setGate: v => { [...allDoors, ...gates].forEach(o => { o.t = o.target = v; }); arrivedOpen = true; },
     doors: () => allDoors.map(d => +d.t.toFixed(2)), gates: () => gates.map(g => +g.t.toFixed(2)),
     doorScreen: i => { const r = stage.getBoundingClientRect(), d = allDoors[i], car = cars[d.car]; const v = new THREE.Vector3(doorXs[d.index] + DOOR_W/2, 1.6, W/2).applyMatrix4(car.matrixWorld); const q = v.project(camera); return [r.left + (q.x+1)/2*r.width, r.top + (1-q.y)/2*r.height]; },
