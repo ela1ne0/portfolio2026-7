@@ -1,0 +1,15 @@
+/* ── shared typography rules (loaded on every page) ──
+   text-wrap only changes where lines break, not sizes or spacing:
+   balance evens out the lines of headings and short blurbs, pretty avoids
+   a single orphaned word at the end of a paragraph. */
+
+h1, h2, h3, h4, h5, h6,
+.cs-title, .hib-title, .page-title, .work-section-title, .notes-page__title,
+.about-hero__statement, .cs-section__title, .hib-section__title, .doodle-title {
+  text-wrap: balance;
+}
+
+p, li, figcaption, blockquote,
+.cs-desc, .left-caption {
+  text-wrap: pretty;
+}
