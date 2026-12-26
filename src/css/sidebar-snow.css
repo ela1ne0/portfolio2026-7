@@ -1,0 +1,66 @@
+/* ── winter: snow behind the walking girl in the sidebar ──
+   Two layers of flakes: a far one (small, faint, slow) behind the city, and a
+   near one (bigger, brighter, faster) in front of the city but behind the girl.
+   Pure CSS, no extra markup. To turn winter off, remove the <link> to this file. */
+
+.sidebar-walk::before,
+.sidebar-walk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: repeat;
+  /* flakes drift in from above and melt into the ground line instead of
+     stopping at the edges of the box */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 68%, transparent 90%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 22%, #000 68%, transparent 90%);
+}
+
+/* far layer: first child, so it sits behind the city */
+.sidebar-walk::before {
+  background-image:
+    radial-gradient(circle at 79px 64px, rgba(255,255,255,0.61) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 117px 64px, rgba(255,255,255,0.63) 0.8px, transparent 1.5px),
+    radial-gradient(circle at 100px 8px, rgba(255,255,255,0.61) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 122px 84px, rgba(255,255,255,0.41) 1.1px, transparent 1.8px),
+    radial-gradient(circle at 79px 82px, rgba(255,255,255,0.43) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 8px 110px, rgba(255,255,255,0.54) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 75px 26px, rgba(255,255,255,0.61) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 13px 27px, rgba(255,255,255,0.63) 0.9px, transparent 1.6px),
+    radial-gradient(circle at 18px 86px, rgba(255,255,255,0.41) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 52px 124px, rgba(255,255,255,0.41) 1.1px, transparent 1.8px),
+    radial-gradient(circle at 19px 49px, rgba(255,255,255,0.65) 1.1px, transparent 1.8px),
+    radial-gradient(circle at 96px 124px, rgba(255,255,255,0.60) 0.8px, transparent 1.5px);
+  background-size: 130px 140px;
+  animation: snow-far 27s linear infinite;
+}
+
+/* near layer: above the city (which has no z-index), below the girl (z-index 2) */
+.sidebar-walk::after {
+  z-index: 1;
+  background-image:
+    radial-gradient(circle at 18px 61px, rgba(255,255,255,0.78) 1.4px, transparent 2.1px),
+    radial-gradient(circle at 155px 18px, rgba(255,255,255,0.90) 1.9px, transparent 2.6px),
+    radial-gradient(circle at 59px 130px, rgba(255,255,255,0.82) 1.8px, transparent 2.5px),
+    radial-gradient(circle at 41px 20px, rgba(255,255,255,0.76) 1.4px, transparent 2.1px),
+    radial-gradient(circle at 132px 117px, rgba(255,255,255,0.87) 2.0px, transparent 2.7px),
+    radial-gradient(circle at 146px 69px, rgba(255,255,255,0.91) 1.7px, transparent 2.4px);
+  background-size: 170px 140px;
+  animation: snow-near 22s linear infinite;
+}
+
+/* each loop moves a whole number of tiles, so it repeats seamlessly;
+   the small sideways shift reads as a light breeze against her walk */
+@keyframes snow-far {
+  from { background-position: 0 0; }
+  to   { background-position: -130px 420px; }
+}
+@keyframes snow-near {
+  from { background-position: 0 0; }
+  to   { background-position: -170px 560px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-walk::before,
+  .sidebar-walk::after { animation: none; }
+}
