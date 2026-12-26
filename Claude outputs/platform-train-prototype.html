@@ -938,25 +938,29 @@
   addEventListener('resize', resize); resize();
 
   let last = performance.now(), lastPx = px, lastV = 0, lean = 0, sDrive = null, lastS = 0, lastVS = 0, respawnAt = 0;
-  // the train has left once every car is past the right edge or behind the viewer
-  const trainGone = () => cars.every(c => [-c.userData.length/2, c.userData.length/2].every(x => {
-    const p = new THREE.Vector3(x, 1.5, 0).applyMatrix4(c.matrixWorld);
-    return !inFront(p) || toScreen(p)[0] > VW * 1.08;
-  }));
+  // the train has left once no part of any car is inside the camera's view. Each car's whole
+  // bounding box is tested (roof, floor, both sides), not just its centre line, so no sliver is left behind.
+  const frustum = new THREE.Frustum(), projView = new THREE.Matrix4(), carBox = new THREE.Box3();
+  const trainGone = () => {
+    projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projView);
+    return cars.every(c => !frustum.intersectsBox(carBox.setFromObject(c)));
+  };
+  const showTrain = on => cars.forEach(c => { c.visible = on; });
   const girl = cars[0].userData.girl;
   const hint = document.getElementById('hint'), hintDoors = document.getElementById('hint-doors'), pushBar = document.getElementById('push'), pushFill = pushBar.firstElementChild;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const anyOpen = allDoors.some(d => d.t > 0.01) || gates.some(g => g.t > 0.01);
     if (respawnAt) {                                                             // empty platform for a beat, then the next train
-      if (now >= respawnAt) { respawnAt = 0; departing = false; sDrive = null; px = PX_HIDDEN; target = PX_WAIT; rate = 1.4; arrivedOpen = false; mode = 'approach'; }
+      if (now >= respawnAt) { respawnAt = 0; showTrain(true); departing = false; sDrive = null; px = PX_HIDDEN; target = PX_WAIT; rate = 1.4; arrivedOpen = false; mode = 'approach'; }
     } else if (departing) {
       allDoors.forEach(d => d.target = 0); gates.forEach(g => g.target = 0);
       if (!anyOpen) {                                                            // doors close first, then it drives off toward you
         if (sDrive === null) sDrive = sOfPx(px);
         speed = Math.min(speed + dt * 4.5, 28);                                  // m/s, picking up speed
         sDrive = Math.min(sDrive + speed * dt, TRACK_LEN);
-        if (trainGone() || sDrive >= TRACK_LEN) respawnAt = now + 1200;
+        if (trainGone() || sDrive >= TRACK_LEN) { respawnAt = now + 1200; showTrain(false); }   // hidden while the platform sits empty
       }
     } else {
       px += (target - px) * (1 - Math.exp(-dt * rate));
@@ -1000,7 +1004,7 @@
     doorScreen: i => { const r = stage.getBoundingClientRect(), d = allDoors[i], car = cars[d.car]; const v = new THREE.Vector3(doorXs[d.index] + DOOR_W/2, 1.6, W/2).applyMatrix4(car.matrixWorld); const q = v.project(camera); return [r.left + (q.x+1)/2*r.width, r.top + (1-q.y)/2*r.height]; },
     PX_STOP, PX_HIDDEN, PX_END,
     posterCenter: i => { const r = stage.getBoundingClientRect(), q = wallPosters[i]; const x = q.reduce((s, p) => s + p[0], 0) / 4, y = q.reduce((s, p) => s + p[1], 0) / 4; return [r.left + x / VW * r.width, r.top + y / VH * r.height]; },
-    lightbox: () => lb.state,
+    lightbox: () => lb.state, trainShown: () => cars[0].visible, respawning: () => !!respawnAt,
     lbFreeze: (i, t) => { lb.state = 'open'; lb.i = i; lb.t = t; posterEls[i].classList.add('lifted'); card.hidden = false; veil.classList.add('on'); paint(t); } };
 })();
 </script>
