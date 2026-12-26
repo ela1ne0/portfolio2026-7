@@ -668,9 +668,20 @@
     const plinth = new THREE.BoxGeometry(PW + 0.3, 0.22, PW + 0.3); plinth.translate(0, 0.11, 0); outline(plinth, solidMat, pillar);
     const shaft = new THREE.BoxGeometry(PW, PHT, PW); shaft.translate(0, 0.22 + PHT/2, 0); outline(shaft, solidMat, pillar);
     const f = PW/2 + 0.01;
-    // one poster, centred on the face toward the viewer
+    // one poster, centred on the face toward the viewer. It's drawn in the top SVG layer like the wall
+    // posters (projected from its real 3D corners), so it can be hovered and lifted off the same way.
     const face = new THREE.Group(); face.rotation.y = Math.PI / 2; pillar.add(face);
-    lines([...rectLoop(-0.27, 0.27, 1.3, 2.05, f), ...rectLoop(-0.22, 0.22, 1.35, 2.0, f)], face);
+    face.updateWorldMatrix(true, false);
+    const P = (x, y) => toScreen(new THREE.Vector3(x, y, f + 0.005).applyMatrix4(face.matrixWorld));
+    const corners = (x0, x1, y0, y1) => {                                // TL, TR, BR, BL on screen
+      const a = P(x0, y1), b = P(x1, y1), c = P(x1, y0), d = P(x0, y0);
+      return a[0] <= b[0] ? [a, b, c, d] : [b, a, d, c];
+    };
+    const outer = corners(-0.27, 0.27, 1.3, 2.05), inner = corners(-0.22, 0.22, 1.35, 2.0);
+    const pts = q => q.map(p => p.map(n => n.toFixed(2)).join(',')).join(' ');
+    wallPosters.push(outer);
+    document.getElementById('wall-posters').insertAdjacentHTML('beforeend',
+      `<polygon class="poster" points="${pts(outer)}" /><polygon class="poster-inner" points="${pts(inner)}" />`);
   }
 
   // 3 · overhead beam from the sketch (left wall → over the platform), a hanger post, a cross beam, and a hanging sign
