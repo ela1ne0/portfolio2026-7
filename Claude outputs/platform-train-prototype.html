@@ -382,47 +382,67 @@
   }
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   function makeGirl(railY) {
-    // chibi-ish proportions like the sketch: big head, long hair framing the face, A-line coat, wide trousers
+    // from Elaine's turnaround (Dec 2026): long hair with a side-swept fringe, a puffy oversized
+    // jacket with a fold-over collar, sleeves down to mitten hands at the hem, wide straight
+    // trousers, round shoes. Colours are the scene's inverse of the drawing (like the sidebar
+    // walker): white hair, blue body, white outlines and features.
     const g = new THREE.Group();
-    const HY = 1.4, HR = 0.14;
-    // shoes + legs
+    const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const blueLine = new THREE.LineBasicMaterial({ color: 0x1a52d4 });
+    const HY = 1.40, HR = 0.13;                                          // face centre + radius
+    const ZS = 0.7;                                                      // jacket depth / width
+    // shoes + wide trousers
     [-1, 1].forEach(s => {
-      const shoe = inked(new THREE.SphereGeometry(0.055, 10, 8), g); shoe.scale.set(1, 0.6, 1.5); shoe.position.set(s * 0.075, 0.035, 0.03);
-      limb(V(s * 0.075, 0.06, 0), V(s * 0.08, 0.76, 0), 0.07, 0.08, g);
+      const shoe = inked(new THREE.SphereGeometry(0.064, 12, 8), g); shoe.scale.set(1, 0.55, 1.35); shoe.position.set(s * 0.088, 0.035, 0.03);
+      const leg = inked(new THREE.CylinderGeometry(0.084, 0.09, 0.7, 14, 1), g); leg.position.set(s * 0.088, 0.42, 0);
     });
-    // coat
-    const torso = inked(new THREE.CylinderGeometry(0.13, 0.19, 0.5, 16, 1), g); torso.scale.set(1, 1, 0.72); torso.position.set(0, 0.98, 0);
-    const shoulders = inked(new THREE.SphereGeometry(0.135, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), g); shoulders.scale.set(1, 0.42, 0.72); shoulders.position.set(0, 1.22, 0);
-    // hair is white like the drawing; it sits behind and around the face so the face reads as
-    // a blue oval framed by hair (outlines only show where one part passes in front of another)
-    const hairMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const fall = inked(new THREE.CylinderGeometry(0.15, 0.175, 0.44, 16, 1), g, hairMat, 0.004); fall.scale.set(1, 1, 0.45); fall.position.set(0, HY - 0.24, -0.09);
-    const back = inked(new THREE.SphereGeometry(0.162, 18, 12), g, hairMat, 0.004); back.scale.set(1.05, 1.06, 0.8); back.position.set(0, HY + 0.012, -0.07);
-    [-1, 1].forEach(s => {                                                              // locks falling over the shoulders
-      const lock = inked(new THREE.CylinderGeometry(0.042, 0.06, 0.32, 10, 1), g, hairMat, 0.004);
-      lock.scale.set(1, 1, 0.55); lock.position.set(s * 0.135, HY - 0.12, 0.0); lock.rotation.z = s * 0.1;
+    // jacket body: a soft A-line from the collar to a rounded hem
+    const P = [[0, 0.715], [0.15, 0.718], [0.185, 0.73], [0.198, 0.76], [0.19, 0.9], [0.178, 1.02], [0.17, 1.12],
+               [0.15, 1.18], [0.11, 1.22], [0, 1.23]];
+    const jacket = inked(new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), 28), g); jacket.scale.set(1, 1, ZS);
+    const rAt = y => { for (let i = 1; i < P.length; i++) if (P[i][1] >= y) { const [r0, y0] = P[i-1], [r1, y1] = P[i]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return 0; };
+    const onJacket = (x, y, out = 0.006) => V(x, y, ZS * Math.sqrt(Math.max(0, rAt(y) ** 2 - x * x)) + out);
+    // puffy sleeves form the sides of the silhouette, with round shoulders and mitten hands
+    [-1, 1].forEach(s => {
+      const top = V(s * 0.15, 1.165, 0), bottom = V(s * 0.212, 0.83, 0.01);
+      limb(top, bottom, 0.074, 0.062, g);
+      inked(new THREE.SphereGeometry(0.074, 12, 8), g).position.copy(top);
+      const mitt = inked(new THREE.SphereGeometry(0.052, 12, 8), g); mitt.scale.set(1.1, 0.9, 1); mitt.position.set(s * 0.218, 0.78, 0.02);
+      // the inner edge of each sleeve, drawn where it lies against the jacket (as in the drawing)
+      const seam = []; for (let y = 1.1; y >= 0.84; y -= 0.02) seam.push(onJacket(s * (0.142 + (1.1 - y) * 0.06), y));
+      lines(seam.flatMap((p, i) => i ? [seam[i-1].x, seam[i-1].y, seam[i-1].z, p.x, p.y, p.z] : []), g, lineMat);
     });
-    // head: in front of the hair so its outline shows
-    const head = inked(new THREE.SphereGeometry(HR, 18, 14), g); head.scale.set(0.92, 1, 0.9); head.position.set(0, HY - 0.01, 0.045);
-    // bangs: a soft white shape over the top of the face
-    const bangs = inked(new THREE.SphereGeometry(0.11, 16, 10), g, hairMat, 0.004); bangs.scale.set(1.12, 0.52, 0.62); bangs.position.set(0, HY + 0.085, 0.085);
-    // face: two white eyes
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), eyeMat); e.position.set(s * 0.046, HY - 0.02, 0.168); g.add(e); });
-    // scarf just under the chin
-    const scarf = inked(new THREE.CylinderGeometry(0.09, 0.11, 0.09, 14, 1), g); scarf.scale.set(1, 1, 0.85); scarf.position.set(0, HY - 0.175, 0.04);
-    // right arm raised to the strap, left arm down on the bag
-    limb(V(-0.15, 1.19, 0), V(-0.2, 1.4, 0.03), 0.045, 0.04, g);
-    limb(V(-0.2, 1.4, 0.03), V(-0.17, 1.62, 0.04), 0.04, 0.036, g);
-    const hand = inked(new THREE.SphereGeometry(0.042, 10, 8), g); hand.position.set(-0.17, 1.65, 0.04);
-    const ring = inked(new THREE.TorusGeometry(0.048, 0.008, 6, 16), g); ring.position.set(-0.17, 1.69, 0.04);
-    lines([-0.17, 1.735, 0.04, -0.17, railY, 0.04], g, lineMat);                   // strap up to the rail
-    limb(V(0.15, 1.19, 0), V(0.19, 0.98, 0.03), 0.045, 0.04, g);
-    limb(V(0.19, 0.98, 0.03), V(0.15, 0.83, 0.1), 0.04, 0.036, g);
-    // shoulder bag at her hip (white, like the sketch) with its strap across her body
-    const bag = inked(new THREE.SphereGeometry(0.11, 16, 10), g, new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.006);
-    bag.scale.set(1, 0.85, 0.5); bag.position.set(0.19, 0.8, 0.11);
-    lines([-0.11, 1.21, 0.105, 0.19, 0.88, 0.15], g, lineMat);
+    // hem line across the front of the jacket
+    const hem = []; for (let x = -0.17; x <= 0.1701; x += 0.02) hem.push(onJacket(x, 0.735));
+    lines(hem.flatMap((p, i) => i ? [hem[i-1].x, hem[i-1].y, hem[i-1].z, p.x, p.y, p.z] : []), g, lineMat);
+    // fold-over collar
+    const collar = inked(new THREE.CylinderGeometry(0.1, 0.135, 0.075, 18, 1), g); collar.scale.set(1, 1, 0.82); collar.position.set(0, 1.235, 0.012);
+    const fold = []; for (let x = -0.13; x <= 0.1301; x += 0.013) fold.push(V(x, 1.203 + Math.abs(x) * 0.08, 0.012 + 0.82 * Math.sqrt(Math.max(0, 0.139 ** 2 - x * x)) + 0.006));
+    lines(fold.flatMap((p, i) => i ? [fold[i-1].x, fold[i-1].y, fold[i-1].z, p.x, p.y, p.z] : []), g, lineMat);   // collar's lower edge
+    // hair: a big rounded mass behind the face, a long fall down the back, locks over the shoulders
+    const back = inked(new THREE.SphereGeometry(0.185, 20, 14), g, white, 0.004); back.scale.set(1, 1.02, 0.72); back.position.set(0, HY + 0.035, -0.07);
+    const fall = inked(new THREE.CylinderGeometry(0.165, 0.2, 0.34, 18, 1), g, white, 0.004); fall.scale.set(1, 1, 0.5); fall.position.set(0, 1.25, -0.1);
+    const ends = inked(new THREE.SphereGeometry(0.2, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), g, white, 0.004);   // rounded ends
+    ends.scale.set(1, 0.28, 0.5); ends.position.set(0, 1.08, -0.1);
+    [-1, 1].forEach(s => {
+      const lock = inked(new THREE.CylinderGeometry(0.042, 0.056, 0.3, 10, 1), g, white, 0.004);
+      lock.scale.set(1, 1, 0.6); lock.position.set(s * 0.158, HY - 0.13, -0.005); lock.rotation.z = s * 0.08;
+    });
+    // face in front of the hair, so its outline shows all the way round
+    const face = inked(new THREE.SphereGeometry(HR, 18, 14), g); face.scale.set(1, 1, 0.9); face.position.set(0, HY - 0.01, 0.055);
+    // side-swept fringe: a shell hugging the top of the face, tilted so it sits lower on one side,
+    // with the drawing's strand line sweeping across it
+    const FR = HR + 0.012, FT = 0.42 * Math.PI;
+    const fringe = inked(new THREE.SphereGeometry(FR, 20, 10, 0, Math.PI * 2, 0, FT), g, white, 0.004);
+    fringe.scale.set(1, 1, 0.9); fringe.position.copy(face.position); fringe.rotation.set(0.12, 0, -0.26);
+    const strand = []; for (let t = 0; t <= 1.0001; t += 0.1) {
+      const th = 0.3 + t * 0.85, ph = Math.PI / 2 + 0.2 - t * 1.15, r = FR + 0.004;
+      strand.push(V(r * Math.sin(th) * Math.cos(ph), r * Math.cos(th), r * Math.sin(th) * Math.sin(ph)));
+    }
+    lines(strand.flatMap((p, i) => i ? [strand[i-1].x, strand[i-1].y, strand[i-1].z, p.x, p.y, p.z] : []), fringe, blueLine);
+    // features: two eyes and a small nose dot
+    [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), white); e.position.set(s * 0.05, HY - 0.035, 0.168); g.add(e); });
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 4), white); nose.position.set(0, HY - 0.07, 0.172); g.add(nose);
     return g;
   }
 
