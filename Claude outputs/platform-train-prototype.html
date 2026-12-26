@@ -75,7 +75,7 @@
     <label><input type="checkbox" id="chk-dims" checked /> dimensions</label>
     <label><input type="checkbox" id="chk-path" /> track path</label>
   </div>
-  <div class="hud">scroll or drag to move the train<br>prototype — general shape only</div>
+  <div class="hud">scroll or drag to move the train · click a door to open or close it<br>prototype — general shape only</div>
   <div class="scrub"><span>position</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Train position" /></div>
 </div>
 
@@ -181,6 +181,7 @@
   });
   // invisible: the platform slab, which hides whatever is below platform level behind the edge
   const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false });
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });   // raycast-only click targets
   const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
   const detailMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
 
@@ -272,11 +273,12 @@
     [-1, 1].forEach(side => {
       const z = side * (W/2 + 0.012);
       doorXs.forEach(dx => {
-        d.push(...rectLoop(dx, dx + DOOR_W, FLOOR + 0.12, 2.75, z));              // door leaf
-        d.push(dx + DOOR_W/2, FLOOR + 0.12, z, dx + DOOR_W/2, 2.75, z);           // centre seam
-        d.push(...rectLoop(dx + 0.12, dx + DOOR_W/2 - 0.08, glassY0, glassY1, z),
-               ...rectLoop(dx + DOOR_W/2 + 0.08, dx + DOOR_W - 0.12, glassY0, glassY1, z));
-        if (side > 0) holes.push([dx + 0.12, dx + DOOR_W/2 - 0.08, glassY0, glassY1], [dx + DOOR_W/2 + 0.08, dx + DOOR_W - 0.12, glassY0, glassY1]);
+        d.push(...rectLoop(dx, dx + DOOR_W, FLOOR + 0.12, 2.75, z));              // door opening frame
+        if (side < 0) {                                                           // far side: drawn-on doors
+          d.push(dx + DOOR_W/2, FLOOR + 0.12, z, dx + DOOR_W/2, 2.75, z);
+          d.push(...rectLoop(dx + 0.12, dx + DOOR_W/2 - 0.08, glassY0, glassY1, z),
+                 ...rectLoop(dx + DOOR_W/2 + 0.08, dx + DOOR_W - 0.12, glassY0, glassY1, z));
+        } else holes.push([dx, dx + DOOR_W, FLOOR + 0.12, 2.75]);                 // platform side: a real opening
       });
       for (let i = 0; i < nWin; i++) {
         const wx = span0 + i * (ww + 0.25);
@@ -300,6 +302,31 @@
     const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg.setIndex(hi);
     const holeMesh = new THREE.Mesh(hg, holeMat); holeMesh.renderOrder = -1; g.add(holeMesh);
 
+    // sliding door leaves on the platform side: solid panels with a glass cut-out you can see through
+    const doors = [];
+    doorXs.forEach((dx, di) => {
+      const cx = dx + DOOR_W/2, hw = DOOR_W/2, y0 = FLOOR + 0.12, y1 = 2.75, z = W/2 + 0.022;
+      const door = { car: index, index: di, t: 0, target: 0, leaves: [] };
+      [-1, 1].forEach(sgn => {
+        const leaf = new THREE.Group(); leaf.position.set(cx, 0, z); g.add(leaf);
+        const xa = sgn < 0 ? -hw : 0, xb = sgn < 0 ? 0 : hw;                     // leaf spans centre → edge
+        const ga = sgn < 0 ? -hw + 0.12 : 0.08, gb = sgn < 0 ? -0.08 : hw - 0.12; // its glass
+        const sh = new THREE.Shape([new THREE.Vector2(xa, y0), new THREE.Vector2(xb, y0), new THREE.Vector2(xb, y1), new THREE.Vector2(xa, y1)]);
+        sh.holes.push(new THREE.Path([new THREE.Vector2(ga, glassY0), new THREE.Vector2(ga, glassY1), new THREE.Vector2(gb, glassY1), new THREE.Vector2(gb, glassY0)]));
+        const panel = new THREE.Mesh(new THREE.ShapeGeometry(sh), solidMat);
+        panel.userData.door = door; leaf.add(panel);
+        const leafHit = new THREE.Mesh(new THREE.PlaneGeometry(hw, y1 - y0), hitMat);    // glass counts as the door too
+        leafHit.position.set((xa + xb) / 2, (y0 + y1) / 2, 0.01); leafHit.userData.door = door; leaf.add(leafHit);
+        lines([...rectLoop(xa, xb, y0, y1, 0.003), ...rectLoop(ga, gb, glassY0, glassY1, 0.003)], leaf, lineMat);
+        door.leaves.push({ leaf, sgn, home: cx });
+      });
+      // invisible click target covering the whole doorway (glass included), fixed to the car
+      const hit = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, y1 - y0), hitMat);
+      hit.position.set(cx, (y0 + y1) / 2, z + 0.06); hit.userData.door = door; g.add(hit);
+      doors.push(door);
+    });
+    g.userData.doors = doors;
+
     // a strap rail inside, so the strap she's holding hangs from something
     lines([x0 + 0.3, 2.62, W/2 - 0.55, x1 - 0.3, 2.62, W/2 - 0.55], g);
 
@@ -322,7 +349,7 @@
       g.userData.girl = girl;
     }
 
-    g.userData = Object.assign(g.userData, { index, length: L + (lead ? NOSE : 0), noseX: lead ? x1 + NOSE : x1 });
+    g.userData = Object.assign(g.userData, { doors, index, length: L + (lead ? NOSE : 0), noseX: lead ? x1 + NOSE : x1 });
     return g;
   }
 
@@ -403,7 +430,7 @@
       const c = new THREE.Vector3(dx + DOOR_W/2, 1.2, W/2).applyMatrix4(car.matrixWorld);
       doorU.push(uOfScreenX(toScreen(c)[0]));
     });
-    cars.forEach(addDoors);
+    cars.forEach(car => { const before = doorU.length; addDoors(car); car.userData.doors.forEach((d, i) => { d.u = doorU[before + i]; }); });
     // keep the gate rhythm going to both ends of the platform: repeat the train's own spacing
     // (door-to-door inside a car, then car-to-car) past the lead car and behind the last car
     doorU.sort((a, b) => a - b);
@@ -439,10 +466,18 @@
       });
       // fixed side posts, so a gate reads as a gate even with its leaves open
       [-1, 1].forEach(sgn => { const post = new THREE.BoxGeometry(0.08, BH + 0.06, BD); post.translate(sgn * (GATE/2 - 0.04), (BH + 0.06)/2, 0); outline(post, solidMat, gate); });
-      gates.push({ leaves, width: GATE, depth: BD });
+      const gateState = { leaves, width: GATE, depth: BD, u: du, t: 0, target: 0 };
+      const gHit = new THREE.Mesh(new THREE.PlaneGeometry(GATE, BH), hitMat); gHit.position.set(0, BH/2, BD/2 + 0.1); gHit.userData.gate = gateState; gate.add(gHit);
+      leaves.forEach(({ leaf }) => leaf.traverse(o => { if (o.isMesh) o.userData.gate = gateState; }));
+      gates.push(gateState);
       u = g1;
     });
     if (uEnd > u + 0.2) run(u, uEnd);
+    // pair every train door with the gate in front of it
+    cars.forEach(car => car.userData.doors.forEach(d => {
+      d.gate = gates.reduce((best, g) => Math.abs(g.u - d.u) < Math.abs(best.u - d.u) ? g : best, gates[0]);
+      d.gate.door = d;
+    }));
   }
 
   // 2 · the pillar from the sketch, with a notice + sign panel on its front face
@@ -507,7 +542,8 @@
   }
 
   /* ───────────────────────── state + input ───────────────────────── */
-  let px = PX_HIDDEN, target = PX_STOP, rate = 1.4, departing = false, speed = 0, gateOpen = 0;
+  let px = PX_HIDDEN, target = PX_STOP, rate = 1.4, departing = false, speed = 0, arrivedOpen = false;
+  const allDoors = cars.flatMap(c => c.userData.doors);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) px = target;
 
@@ -519,21 +555,35 @@
     dim.position.copy(new THREE.Vector3(-L/2, DIM_Y, W/2).applyMatrix4(lead.matrixWorld)); dim.rotation.y = lead.rotation.y;
     const mid = project(new THREE.Vector3(-L/2 + DIM_LEN/2, DIM_Y + 0.35, W/2).applyMatrix4(lead.matrixWorld));
     Object.assign(dimTag.style, { left: (mid.x * 100) + '%', top: (mid.y * 100) + '%', opacity: mid.x > 0.3 && mid.x < 0.98 ? 1 : 0 });
-    // leaves step out toward the platform, then slide over the neighbouring barrier, so they stay visible
-    gates.forEach(({ leaves, width, depth }) => leaves.forEach(({ leaf, sgn }) => {
-      const out = THREE.MathUtils.smoothstep(gateOpen, 0, 0.3), slide = THREE.MathUtils.smoothstep(gateOpen, 0.2, 1);
+    // gate leaves step out toward the platform, then slide over the neighbouring barrier, so they stay visible
+    gates.forEach(({ leaves, width, depth, t }) => leaves.forEach(({ leaf, sgn }) => {
+      const out = THREE.MathUtils.smoothstep(t, 0, 0.3), slide = THREE.MathUtils.smoothstep(t, 0.2, 1);
       leaf.position.z = out * (depth / 2 + 0.06);
       leaf.position.x = sgn * slide * (width / 2 - 0.02);
+    }));
+    // train door leaves pop out a touch, then slide along the car side
+    allDoors.forEach(d => d.leaves.forEach(({ leaf, sgn, home }) => {
+      const out = THREE.MathUtils.smoothstep(d.t, 0, 0.25), slide = THREE.MathUtils.smoothstep(d.t, 0.15, 1);
+      leaf.position.z = W/2 + 0.022 + out * 0.05;
+      leaf.position.x = home + sgn * slide * (DOOR_W/2 - 0.04);
     }));
     scrub.value = Math.round((px - PX_MIN) / (PX_MAX - PX_MIN) * 1000);
   }
 
   const clampP = v => THREE.MathUtils.clamp(v, PX_MIN, PX_MAX);
   stage.addEventListener('wheel', e => { e.preventDefault(); target = clampP(target + e.deltaY * 0.35); rate = 5; departing = false; }, { passive: false });
-  let dragX = null;
-  stage.addEventListener('pointerdown', e => { if (e.target.closest('.controls, .scrub')) return; dragX = e.clientX; stage.classList.add('dragging'); stage.setPointerCapture(e.pointerId); });
-  stage.addEventListener('pointermove', e => { if (dragX === null) return; target = clampP(target + (e.clientX - dragX) * VW / stage.clientWidth); dragX = e.clientX; rate = 6; departing = false; });
-  const endDrag = () => { dragX = null; stage.classList.remove('dragging'); };
+  // a drag only starts once the pointer has moved a few pixels, so a click on a door doesn't nudge the train
+  let dragX = null, pressX = null, pressY = null;
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('.controls, .scrub')) return; pressX = e.clientX; pressY = e.clientY; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => {
+    if (pressX === null) return;
+    if (dragX === null) {
+      if (Math.hypot(e.clientX - pressX, e.clientY - pressY) < 6) return;
+      dragX = pressX; stage.classList.add('dragging');
+    }
+    target = clampP(target + (e.clientX - dragX) * VW / stage.clientWidth); dragX = e.clientX; rate = 6; departing = false;
+  });
+  const endDrag = () => { dragX = null; pressX = null; stage.classList.remove('dragging'); };
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
   scrub.addEventListener('input', () => { target = PX_MIN + scrub.value / 1000 * (PX_MAX - PX_MIN); rate = 9; departing = false; });
   document.getElementById('btn-arrive').addEventListener('click', () => { px = PX_HIDDEN; target = PX_STOP; rate = 1.4; departing = false; });
@@ -544,6 +594,40 @@
   document.getElementById('chk-dims').addEventListener('change', e => { dim.visible = e.target.checked; labels.style.display = e.target.checked ? '' : 'none'; });
   document.getElementById('chk-path').addEventListener('change', e => stage.classList.toggle('show-path', e.target.checked));
 
+  /* ───────────────────────── click a door or gate to open / close it ───────────────────────── */
+  function isStopped() { return Math.abs(px - PX_STOP) < 1.2 && Math.abs(target - PX_STOP) < 1.2; }
+  const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pick(e) {
+    const r = stage.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(scene.children, true).find(h => h.object.visible && (h.object.userData.door || h.object.userData.gate));
+    return hit ? hit.object.userData : null;
+  }
+  function toggle(hit) {
+    if (hit.door) {
+      if (!isStopped()) return;                                                  // train doors only open at the platform
+      const d = hit.door, open = d.target < 0.5;
+      d.target = open ? 1 : 0; if (d.gate) d.gate.target = open ? 1 : 0;
+    } else if (hit.gate) {
+      const g = hit.gate, open = g.target < 0.5;
+      g.target = open ? 1 : 0;
+      if (g.door && isStopped()) g.door.target = open ? 1 : 0;
+    }
+  }
+  let downAt = null;
+  stage.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+  stage.addEventListener('pointerup', e => {
+    if (!downAt || e.target.closest('.controls, .scrub')) return;
+    const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
+    if (moved > 5) return;                                                       // that was a drag, not a click
+    const hit = pick(e); if (hit) toggle(hit);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (dragX !== null) return;
+    stage.style.cursor = pick(e) ? 'pointer' : '';
+  });
+
   /* ───────────────────────── loop ───────────────────────── */
   function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); }
   addEventListener('resize', resize); resize();
@@ -551,21 +635,32 @@
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const anyOpen = allDoors.some(d => d.t > 0.01) || gates.some(g => g.t > 0.01);
     if (departing) {
-      if (gateOpen > 0.01) gateOpen = Math.max(0, gateOpen - dt * 2.2);          // gates close first…
-      else { speed += dt * 260; px += speed * dt; }                              // …then the train pulls away
-      if (px >= PX_END) { departing = false; px = PX_HIDDEN; target = PX_STOP; rate = 1.4; }
+      allDoors.forEach(d => d.target = 0); gates.forEach(g => g.target = 0);
+      if (!anyOpen) { speed += dt * 260; px += speed * dt; }                     // doors close first, then it pulls away
+      if (px >= PX_END) { departing = false; px = PX_HIDDEN; target = PX_STOP; rate = 1.4; arrivedOpen = false; }
     } else {
       px += (target - px) * (1 - Math.exp(-dt * rate));
-      const settled = Math.abs(px - PX_STOP) < 1.2 && Math.abs(target - PX_STOP) < 1.2;
-      gateOpen = THREE.MathUtils.clamp(gateOpen + (settled ? 1 : -1) * dt * 1.6, 0, 1);
+      if (isStopped()) {
+        if (!arrivedOpen) { arrivedOpen = true; allDoors.forEach(d => d.target = 1); gates.forEach(g => g.target = 1); }
+      } else {
+        arrivedOpen = false; allDoors.forEach(d => d.target = 0);                // never ride with the doors open
+        if (Math.abs(target - PX_STOP) > 1.2) gates.forEach(g => g.target = 0);
+      }
     }
+    const step = dt * 1.7;
+    [...allDoors, ...gates].forEach(o => { o.t += THREE.MathUtils.clamp(o.target - o.t, -step, step); });
     layout();
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__train = { setPx: v => { px = target = v; departing = false; }, setGate: v => { gateOpen = v; }, PX_STOP, PX_HIDDEN, PX_END };
+  window.__train = { setPx: v => { px = target = v; departing = false; },
+    setGate: v => { [...allDoors, ...gates].forEach(o => { o.t = o.target = v; }); arrivedOpen = true; },
+    doors: () => allDoors.map(d => +d.t.toFixed(2)), gates: () => gates.map(g => +g.t.toFixed(2)),
+    doorScreen: i => { const r = stage.getBoundingClientRect(), d = allDoors[i], car = cars[d.car]; const v = new THREE.Vector3(doorXs[d.index] + DOOR_W/2, 1.6, W/2).applyMatrix4(car.matrixWorld); const q = v.project(camera); return [r.left + (q.x+1)/2*r.width, r.top + (1-q.y)/2*r.height]; },
+    PX_STOP, PX_HIDDEN, PX_END };
 })();
 </script>
 </body>
