@@ -5,11 +5,6 @@
 #main-nav,
 .train-nav { z-index: 20; }            /* so the branch draws over the page below the nav */
 
-/* while the branch is peeking out on hover, fade the nav's bottom line so the
-   "writing" label doesn't sit on top of it */
-#main-nav { transition: border-color 0.25s ease; }
-#main-nav.branch-open:not(.branch-pinned) { border-bottom-color: transparent; }
-
 .nav-branch {
   position: absolute; inset: 0;
   width: 100%; height: 100%;
@@ -29,21 +24,22 @@
 .nav-branch__hit { stroke: transparent; stroke-width: 26px; stroke-linecap: round; }
 .train-nav.branch-open .nav-branch__hit { pointer-events: stroke; }
 
-/* the writing stop, parked at the end of the branch by the script */
+/* the writing stop, parked at the end of the branch by the script. Its label sits to the
+   right of the dot (like a branch line on a transit map) so it stays inside the nav. */
 .nav-branch-stop {
   position: absolute;
-  transform: translate(-50%, -4px);
+  transform: translate(0, -4px);
   opacity: 0; visibility: hidden;
   transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
 }
 .train-nav.branch-open .nav-branch-stop {
   opacity: 1; visibility: visible;
-  transform: translate(-50%, 0);
+  transform: translate(0, 0);
   transition: opacity 0.25s ease 0.18s, transform 0.25s ease 0.18s, visibility 0s;
 }
 .nav-branch-stop a {
-  display: flex; flex-direction: column; align-items: center;
-  gap: 8px; text-decoration: none;
+  display: flex; flex-direction: row; align-items: center;
+  gap: 10px; text-decoration: none; white-space: nowrap;
 }
 /* dot + label match .train-nav__dot / .train-nav__label in layout.css */
 .nav-branch-stop__dot {

@@ -14,13 +14,14 @@
   const playDot = playStop.querySelector('.train-nav__dot');
   const onWriting = /\/writing(\.html)?\/?$/.test(location.pathname);
 
-  const DROP = 30;     // how far the branch falls below the main line (px)
-  const RUN = 80;      // horizontal run after the drop (px), shortened on narrow windows
-  const MIN_RUN = 44;
+  const DROP = 22;     // how far the branch falls below the main line (px); shallow enough that the
+                       // writing stop stays inside the nav, above its bottom line
+  const RUN = 70;      // horizontal run after the drop (px), shortened on narrow windows
+  const MIN_RUN = 36;
   const JUNCTION = 20; // the branch leaves the main line this far right of the play dot,
                        // so the diagonal clears the "play" label
   const EDGE = 16;     // keep the "writing" label at least this far from the window edge
-  const GAP = 18;      // on the writing page: space between the label and the nav's bottom line
+  const DOT = 18;      // stop dot size, as in layout.css
 
   // ── build it ──
   const NS = 'http://www.w3.org/2000/svg';
@@ -47,31 +48,22 @@
   function layout() {
     const p = centre(playDot);
     const j = p.x + JUNCTION;
-    const room = track.clientWidth - EDGE - stop.offsetWidth / 2 - (j + DROP);
+    // the label sits to the right of the dot (a branch-line label), so the stop's whole width
+    // extends right of the branch end
+    const room = track.clientWidth - EDGE - (stop.offsetWidth - DOT / 2) - (j + DROP);
     const run = Math.max(MIN_RUN, Math.min(RUN, room));
     const end = { x: j + DROP + run, y: p.y + DROP };
     const d = `M ${p.x} ${p.y} L ${j} ${p.y} L ${j + DROP} ${end.y} L ${end.x} ${end.y}`;
     [base, fill, hit].forEach((el) => el.setAttribute('d', d));
     len = fill.getTotalLength();
     base.style.strokeDasharray = fill.style.strokeDasharray = len;
-    stop.style.left = end.x + 'px';
-    stop.style.top = (end.y - 9) + 'px';   // 9 = half the 18px dot
-    if (onWriting) makeRoom();
+    stop.style.left = (end.x - DOT / 2) + 'px';   // dot centre on the end of the branch
+    stop.style.top = (end.y - DOT / 2) + 'px';
     // re-measuring shouldn't animate the line, only opening/closing should
     base.style.transition = fill.style.transition = 'none';
     sync();
     void svg.getBoundingClientRect();
     base.style.transition = fill.style.transition = '';
-  }
-  // on the writing page the branch is always out, so the nav grows to fit the
-  // "writing" label instead of letting it hang over the nav's bottom line
-  function makeRoom() {
-    nav.style.paddingBottom = '';
-    const cs = getComputedStyle(nav);
-    const basePad = parseFloat(cs.paddingBottom), border = parseFloat(cs.borderBottomWidth) || 0;
-    const contentBottom = nav.getBoundingClientRect().bottom - border - basePad;
-    const labelBottom = track.getBoundingClientRect().top + stop.offsetTop + stop.offsetHeight;
-    nav.style.paddingBottom = Math.max(basePad, labelBottom + GAP - contentBottom) + 'px';
   }
   function sync() {
     const open = hovering || onWriting;

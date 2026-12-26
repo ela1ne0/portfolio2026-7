@@ -34,12 +34,12 @@
   }
   .hud {
     position: absolute; inset: auto auto 4% 2.2%; width: auto; height: auto;
-    font-size: clamp(8px, 0.66vw, 10px); letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.8;
+    font-size: clamp(10px, 0.82vw, 12px); letter-spacing: 0.04em; line-height: 1.8;
     color: rgba(255,255,255,0.75); pointer-events: none;
   }
   .hud-gap { display: inline-block; width: 2.5em; }
-  .push { display: inline-block; width: 64px; height: 3px; margin-left: 8px; vertical-align: middle; background: rgba(255,255,255,0.25); opacity: 0; transition: opacity .3s; }
-  .push i { display: block; height: 100%; width: 0; background: #fff; }
+  .push { display: inline-block; width: 84px; height: 5px; margin-left: 10px; vertical-align: middle; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.25); opacity: 0; transition: opacity .3s; }
+  .push i { display: block; height: 100%; width: 0; border-radius: inherit; background: #fff; }
   .push.on { opacity: 1; }
   .controls {
     position: absolute; inset: 3% auto auto 50%; transform: translateX(-50%); width: auto; height: auto;
@@ -726,6 +726,7 @@
       `<polygon class="poster" points="${pts(outer)}" /><polygon class="poster-inner" points="${pts(inner)}" />`);
   }
 
+  const signFx = { start: -1, mats: [] };          // the hanging sign flickers when clicked
   // 3 · overhead beam from the sketch (left wall → over the platform), a hanger post, a cross beam, and a hanging sign
   {
     const BEAM_Y = 4.6;
@@ -760,7 +761,10 @@
     const sign = new THREE.Group(); sign.position.copy(p); sign.rotation.y = Math.atan2(-tan.z, tan.x) + Math.PI / 2; station.add(sign);
     lines([-0.45, -0.2, 0, -0.45, -0.7, 0,  0.45, -0.2, 0, 0.45, -0.7, 0], sign);
     const box = new THREE.BoxGeometry(1.5, 0.42, 0.08); box.translate(0, -0.91, 0); outline(box, solidMat, sign);
-    [0.045, -0.045].forEach(zf => lines(rectLoop(-0.66, -0.34, -1.07, -0.75, zf), sign));   // icon box (exit figure goes here)
+    const iconMat = detailMat.clone();
+    [0.045, -0.045].forEach(zf => lines(rectLoop(-0.66, -0.34, -1.07, -0.75, zf), sign, iconMat));   // icon box (exit figure goes here)
+    const signHit = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 0.14), hitMat);
+    signHit.position.set(0, -0.91, 0); signHit.userData.sign = true; sign.add(signHit);
     // "play" on both faces of the sign, drawn into a texture once the site font has loaded
     const cv = document.createElement('canvas'); cv.width = 640; cv.height = 256;
     const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
@@ -774,6 +778,7 @@
     drawLabel();
     document.fonts?.load('700 200px "Space Mono"').then(drawLabel, () => {});
     const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    signFx.mats = [labelMat, iconMat].map(m => ({ m, base: m.opacity }));
     [[0.047, 0], [-0.047, Math.PI]].forEach(([zf, ry]) => {
       const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.34), labelMat);
       lbl.position.set(ry ? -0.12 : 0.12, -0.91, zf); lbl.rotation.y = ry; sign.add(lbl);   // sits right of the icon on either face
@@ -866,10 +871,11 @@
     const r = stage.getBoundingClientRect();
     ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    const hit = raycaster.intersectObjects(scene.children, true).find(h => h.object.visible && (h.object.userData.door || h.object.userData.gate));
+    const hit = raycaster.intersectObjects(scene.children, true).find(h => h.object.visible && (h.object.userData.door || h.object.userData.gate || h.object.userData.sign));
     return hit ? hit.object.userData : null;
   }
   function toggle(hit) {
+    if (hit.sign) { signFx.start = performance.now(); return; }
     if (hit.door) {
       if (!isStopped()) return;                                                  // train doors only open at the platform
       const d = hit.door, open = d.target < 0.5;
@@ -1089,6 +1095,13 @@
     if (girl) girl.rotation.z = lean;
     const step = dt * 1.7;
     [...allDoors, ...gates].forEach(o => { o.t += THREE.MathUtils.clamp(o.target - o.t, -step, step); });
+    // sign flicker: a few quick drop-outs like a tube light catching, then steady
+    if (signFx.start >= 0) {
+      const t = now - signFx.start, F = [[0, 0.12], [60, 1], [110, 0.08], [190, 0.85], [230, 0.15], [320, 1], [370, 0.3], [450, 1]];
+      let lvl = 1; for (const [at, v] of F) if (t >= at) lvl = v;
+      if (t > 480) { lvl = 1; signFx.start = -1; }
+      signFx.mats.forEach(({ m, base }) => { m.opacity = base * lvl; });
+    }
     layout();
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
@@ -1099,7 +1112,7 @@
     setGate: v => { [...allDoors, ...gates].forEach(o => { o.t = o.target = v; }); arrivedOpen = true; },
     doors: () => allDoors.map(d => +d.t.toFixed(2)), gates: () => gates.map(g => +g.t.toFixed(2)),
     doorScreen: i => { const r = stage.getBoundingClientRect(), d = allDoors[i], car = cars[d.car]; const v = new THREE.Vector3(doorXs[d.index] + DOOR_W/2, 1.6, W/2).applyMatrix4(car.matrixWorld); const q = v.project(camera); return [r.left + (q.x+1)/2*r.width, r.top + (1-q.y)/2*r.height]; },
-    PX_STOP, PX_HIDDEN, PX_END,
+    PX_STOP, PX_HIDDEN, PX_END, signFlicking: () => signFx.start >= 0,
     posterCenter: i => { const r = stage.getBoundingClientRect(), q = wallPosters[i]; const x = q.reduce((s, p) => s + p[0], 0) / 4, y = q.reduce((s, p) => s + p[1], 0) / 4; return [r.left + x / VW * r.width, r.top + y / VH * r.height]; },
     lightbox: () => lb.state, trainShown: () => cars[0].visible, respawning: () => !!respawnAt,
     lbFreeze: (i, t) => { lb.state = 'open'; lb.i = i; lb.t = t; posterEls[i].classList.add('lifted'); card.hidden = false; veil.classList.add('on'); paint(t); } };
