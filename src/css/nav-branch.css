@@ -5,6 +5,11 @@
 #main-nav,
 .train-nav { z-index: 20; }            /* so the branch draws over the page below the nav */
 
+/* while the branch is peeking out on hover, fade the nav's bottom line so the
+   "writing" label doesn't sit on top of it */
+#main-nav { transition: border-color 0.25s ease; }
+#main-nav.branch-open:not(.branch-pinned) { border-bottom-color: transparent; }
+
 .nav-branch {
   position: absolute; inset: 0;
   width: 100%; height: 100%;

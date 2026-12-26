@@ -71,7 +71,7 @@
   .world > * { position: absolute; inset: 0; width: 100%; height: 100%; }
   .fg .poster { transition: fill .25s; }
   .fg .poster.hover { fill: rgba(60,118,240,0.75); }
-  .fg .poster.lifted { fill: rgba(21,63,176,0.35); stroke-dasharray: 3 3; }
+  .fg .poster.lifted { opacity: 0; }                    /* the poster is "off the wall" while its card is open */
   .fg .poster.lifted + .poster-inner { opacity: 0; }
   .poster-hit { position: absolute; inset: auto; width: auto; height: auto; background: none; border: 0; padding: 0; pointer-events: none; }
 
