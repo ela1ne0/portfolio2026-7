@@ -73,11 +73,9 @@
     <button id="btn-arrive" type="button">arrive</button>
     <button id="btn-depart" type="button">depart</button>
     <label><input type="checkbox" id="chk-xray" /> x-ray</label>
-    <label><input type="checkbox" id="chk-dims" checked /> dimensions</label>
-    <label><input type="checkbox" id="chk-path" /> track path</label>
   </div>
   <div class="hud"><span id="hint">scroll to bring the train in</span> · click a door to open or close it
-    <span class="push" id="push" aria-hidden="true"><i></i></span><br>prototype — general shape only</div>
+    <span class="push" id="push" aria-hidden="true"><i></i></span></div>
   <div class="scrub"><span>position</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Train position" /></div>
 </div>
 
@@ -696,8 +694,8 @@
   document.getElementById('chk-xray').addEventListener('change', e => {
     [fillMat, solidMat].forEach(m => { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.12 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; });
   });
-  document.getElementById('chk-dims').addEventListener('change', e => { dim.visible = e.target.checked; labels.style.display = e.target.checked ? '' : 'none'; });
-  document.getElementById('chk-path').addEventListener('change', e => stage.classList.toggle('show-path', e.target.checked));
+  // dimension callout + track path are kept in the code for later, just hidden
+  dim.visible = false; labels.style.display = 'none';
 
   /* ───────────────────────── click a door or gate to open / close it ───────────────────────── */
   function isStopped() { return Math.abs(px - PX_STOP) < 1.2 && Math.abs(target - PX_STOP) < 1.2; }
