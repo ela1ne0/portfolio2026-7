@@ -51,6 +51,7 @@
   .controls input[type="checkbox"] { accent-color: #fff; }
   .scrub { position: absolute; inset: auto 2.2% 4% auto; width: min(30%, 320px); height: auto; display: flex; align-items: center; gap: 10px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
   .scrub input { flex: 1; accent-color: #fff; }
+  .scrub[hidden] { display: none; }
   :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
 </head>
@@ -76,7 +77,7 @@
   </div>
   <div class="hud"><span id="hint">scroll to bring the train in</span> · click a door to open or close it
     <span class="push" id="push" aria-hidden="true"><i></i></span></div>
-  <div class="scrub"><span>position</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Train position" /></div>
+  <div class="scrub" hidden><span>position</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Train position" /></div>
 </div>
 
 <script>/**
