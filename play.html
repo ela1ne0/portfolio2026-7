@@ -536,6 +536,14 @@ body.doodle-hover .cur-label {
   0%, 100% { transform: translateX(-50%) translateY(0); }
   50% { transform: translateX(-50%) translateY(4px); }
 }
+/* ── PLATFORM SCENE ── */
+.right-scroll:has(.play-platform) { overflow: hidden; }
+.play-platform { flex: 1; min-height: 0; position: relative; }
+.play-platform iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--blue); }
+/* the scene uses its own cursors (grab / pointer), so hide the custom one while over it */
+body.platform-hover .cur-dot,
+body.platform-hover .cur-ring,
+body.platform-hover .cur-label { opacity: 0 !important; }
 </style>
 <link rel="stylesheet" href="/src/css/layout.css"/>
 <!-- <link rel="stylesheet" href="/src/css/mobile-gate.css"/> -->
@@ -632,45 +640,11 @@ body.doodle-hover .cur-label {
 
   <!-- RIGHT -->
   <div class="right-scroll">
-    <div class="coming-soon">
-
-      <div class="cs-panel--doodle">
-        <div class="cs-illustration-wrap">
-          <img
-            src="/404updated.jpeg"
-            alt="Illustration of a figure standing in front of caution tape reading 'under construction' at stop 4...04, with the message: looks like you got off at the wrong stop, might as well doodle something below"
-            class="cs-illustration"
-          />
-          <span class="sweat-drop" aria-hidden="true">
-            <svg viewBox="0 0 24 34" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2 C12 2 22 17 22 24 C22 29.5 17.5 34 12 34 C6.5 34 2 29.5 2 24 C2 17 12 2 12 2 Z"
-                fill="#eaf0ff" stroke="#1a52d4" stroke-width="2"/>
-              <ellipse cx="8.5" cy="21" rx="2" ry="3" fill="#ffffff" opacity="0.7"/>
-            </svg>
-          </span>
-          <p class="cs-illustration-caption">looks like you got off at the wrong stop...<br>might as well doodle something below!</p>
-          <img src="/doodle-divider-arrow.png" alt="" class="doodle-divider-arrow" />
-        </div>
-
-        <div class="doodle-body">
-          <div class="doodle-divider">stop 4..04 — doodle pad</div>
-          <div class="doodle-canvas-wrap" id="doodle-wrap">
-            <img src="/doodle-peek.png" alt="" class="doodle-peek" id="doodle-peek-hotspot" />
-            <img id="doodle-hint" class="doodle-hint" src="/doodle-hint.png" alt="" />
-            <canvas id="doodle-canvas"></canvas>
-          </div>
-          <div class="doodle-toolbar">
-            <span class="doodle-toolbar__hint" id="doodle-status">0 strokes</span>
-            <div class="doodle-toolbar__actions">
-              <button class="doodle-btn" id="doodle-undo" disabled>undo</button>
-              <button class="doodle-btn" id="doodle-clear" disabled>clear</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <a href="/index.html" class="cs-back">← back to home</a>
-
+    <!-- the platform scene: a train you scroll in, with play work on the walls.
+         It runs in its own page (public/play-platform.html) so its 3D code and
+         styles stay separate from the site's. -->
+    <div class="play-platform">
+      <iframe src="/play-platform.html" title="Play: a train platform with my play work on the walls"></iframe>
     </div>
   </div>
 
@@ -695,6 +669,14 @@ body.doodle-hover .cur-label {
   })();
 </script>
 
+<script>
+(function () {
+  const frame = document.querySelector('.play-platform iframe');
+  if (!frame) return;
+  frame.addEventListener('mouseenter', () => document.body.classList.add('platform-hover'));
+  frame.addEventListener('mouseleave', () => document.body.classList.remove('platform-hover'));
+})();
+</script>
 <script type="module" src="/src/js/cursor.js"></script>
 <script type="module" src="/src/js/avatar-bubble.js"></script>
 <!-- <script type="module" src="/src/js/mobile-gate.js"></script> -->
