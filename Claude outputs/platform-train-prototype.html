@@ -57,6 +57,35 @@
   .scrub[hidden] { display: none; }
   :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+  /* ── the site's cursor (same as src/css/cursor.css + play.html), so the scene matches the page ── */
+  *, *::before, *::after { cursor: none !important; }
+  .cur-dot, .cur-ring {
+    position: fixed; border-radius: 50%; pointer-events: none; z-index: 99999;
+    transform: translate(-50%, -50%); left: -100px; top: -100px; will-change: transform, left, top;
+  }
+  .cur-dot {
+    width: 7px; height: 7px; background: #fff; box-shadow: 0 0 0 1.5px rgba(26,82,212,0.3);
+    transition: opacity 0.2s ease;
+  }
+  .cur-dot.hovering { width: 9px; height: 9px; background: #1a52d4; box-shadow: 0 0 0 2px rgba(255,255,255,0.8); }
+  .cur-dot.clicking { width: 7px; height: 7px; background: #1a52d4; transition: width 0.08s ease, height 0.08s ease, background 0.08s ease; }
+  .cur-ring {
+    width: 26px; height: 26px; background: transparent; border: 1.5px solid rgba(255,255,255,0.55); opacity: 0;
+    transition: width 0.35s cubic-bezier(0.34,1.56,0.64,1), height 0.35s cubic-bezier(0.34,1.56,0.64,1),
+                border-color 0.2s ease, border-width 0.2s ease, opacity 0.25s ease;
+  }
+  .cur-ring.hovering { opacity: 1; width: 32px; height: 32px; border-color: rgba(255,255,255,0.9); border-width: 2px; }
+  .cur-dot.hidden, .cur-ring.hidden { opacity: 0; }
+  .cur-ripple {
+    position: fixed; pointer-events: none; z-index: 99998; width: 13px; height: 13px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.6); transform: translate(-50%, -50%) scale(0);
+    animation: cur-ripple 0.5s cubic-bezier(0, 0.5, 0.5, 1) forwards;
+  }
+  @keyframes cur-ripple {
+    0%   { transform: translate(-50%, -50%) scale(0); opacity: 0.8; }
+    100% { transform: translate(-50%, -50%) scale(3.5); opacity: 0; }
+  }
+
   /* ── everything that belongs to the scene lives in .world, so it can zoom as one picture ── */
   /* the scene's edges fade out into the page colour, so the station reads as one continuous picture
      instead of a box. The fade lives on .scene (which never moves) so it stays put while .world zooms. */
@@ -864,7 +893,7 @@
     if (dragX !== null || lb.state) return;
     const ph = posterAt(e);
     posterEls.forEach((el, i) => el.classList.toggle('hover', i === ph));
-    stage.style.cursor = ph >= 0 || pick(e) ? 'pointer' : '';
+    stage.dataset.hot = ph >= 0 || pick(e) ? '1' : '';                          // a poster or door: the cursor shows its hover ring
   });
 
   /* ───────────────────────── poster → card ("lift off the wall") ─────────────────────────
@@ -951,7 +980,7 @@
     lb.state = 'opening'; lb.i = i; lb.t = 0; lb.opener = document.activeElement;
     posterEls.forEach(el => el.classList.remove('hover'));
     posterEls[i].classList.add('lifted');
-    stage.style.cursor = '';
+    stage.dataset.hot = '';
     card.hidden = false; veil.classList.add('on');
     paint(0);
     run(1, T_OPEN, () => { lb.state = 'open'; cardClose.focus({ preventScroll: true }); });
@@ -970,6 +999,36 @@
   cardClose.addEventListener('click', closePoster);
   addEventListener('keydown', e => { if (e.key === 'Escape') closePoster(); });
   addEventListener('resize', () => { if (lb.state) paint(lb.t); });
+
+  /* ───────────────────────── cursor (same behaviour as the site's src/js/cursor.js) ─────────────────────────
+     The dot follows the mouse exactly, the ring trails behind and appears on anything clickable:
+     buttons, posters and train doors. Clicking leaves a small ripple. */
+  {
+    const dot = document.createElement('div'), ring = document.createElement('div');
+    dot.className = 'cur-dot hidden'; ring.className = 'cur-ring hidden';
+    document.body.append(dot, ring);
+    let mx = -100, my = -100, rx = -100, ry = -100, seen = false;
+    addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      if (!seen) { seen = true; rx = mx; ry = my; dot.classList.remove('hidden'); ring.classList.remove('hidden'); }
+      const hot = !!e.target.closest?.('button, a') || (stage.dataset.hot === '1' && !lb.state && dragX === null);
+      dot.classList.toggle('hovering', hot); ring.classList.toggle('hovering', hot);
+    });
+    document.addEventListener('mouseleave', () => { dot.classList.add('hidden'); ring.classList.add('hidden'); });
+    document.addEventListener('mouseenter', () => { if (seen) { dot.classList.remove('hidden'); ring.classList.remove('hidden'); } });
+    addEventListener('click', e => {
+      const r = document.createElement('div'); r.className = 'cur-ripple';
+      r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px'; document.body.appendChild(r);
+      dot.classList.add('clicking');
+      setTimeout(() => { dot.classList.remove('clicking'); r.remove(); }, 500);
+    });
+    (function follow() {
+      dot.style.left = mx + 'px'; dot.style.top = my + 'px';
+      rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+      requestAnimationFrame(follow);
+    })();
+  }
 
   /* ───────────────────────── loop ───────────────────────── */
   function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); }

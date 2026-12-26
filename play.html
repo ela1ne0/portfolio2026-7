@@ -541,7 +541,7 @@ body.doodle-hover .cur-label {
 .right-scroll:has(.play-platform) { overflow: hidden; }
 .play-platform { flex: 1; min-height: 0; position: relative; }
 .play-platform iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--blue); }
-/* the scene uses its own cursors (grab / pointer), so hide the custom one while over it */
+/* the scene draws the same cursor inside its own frame, so hide this page's while over it */
 body.platform-hover .cur-dot,
 body.platform-hover .cur-ring,
 body.platform-hover .cur-label { opacity: 0 !important; }
