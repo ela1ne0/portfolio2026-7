@@ -1,0 +1,77 @@
+/* ── NAV BRANCH: a "writing" stop that branches off the play stop ──
+   Hidden until you hover (or tab to) play, always shown on the writing page.
+   The branch is built by src/js/nav-branch.js; these are its styles. */
+
+#main-nav,
+.train-nav { z-index: 20; }            /* so the branch draws over the page below the nav */
+
+.nav-branch {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  overflow: visible; pointer-events: none;
+}
+.nav-branch path { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+.nav-branch__base {
+  stroke: rgba(255,255,255,0.22);       /* same as the main line */
+  transition: stroke-dashoffset 0.35s ease;   /* draws out from the play dot */
+}
+.nav-branch__fill {
+  stroke: #fff;                         /* same as the main fill: "you've travelled here" */
+  transition: stroke-dashoffset 0.6s ease;
+}
+/* invisible fat stroke along the branch, so the mouse can travel from play to
+   writing without the branch closing on the way */
+.nav-branch__hit { stroke: transparent; stroke-width: 26px; stroke-linecap: round; }
+.train-nav.branch-open .nav-branch__hit { pointer-events: stroke; }
+
+/* the writing stop, parked at the end of the branch by the script */
+.nav-branch-stop {
+  position: absolute;
+  transform: translate(-50%, -4px);
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
+}
+.train-nav.branch-open .nav-branch-stop {
+  opacity: 1; visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 0.25s ease 0.18s, transform 0.25s ease 0.18s, visibility 0s;
+}
+.nav-branch-stop a {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; text-decoration: none;
+}
+/* dot + label match .train-nav__dot / .train-nav__label in layout.css */
+.nav-branch-stop__dot {
+  position: relative; display: block;
+  width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box;
+  background-color: var(--blue, #1a52d4);
+  border: 2px solid rgba(255,255,255,0.4);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.nav-branch-stop__dot::after {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  width: 6px; height: 6px; border-radius: 50%; background: #fff;
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.2s ease;
+}
+.nav-branch-stop a:hover .nav-branch-stop__dot,
+.nav-branch-stop a:focus-visible .nav-branch-stop__dot {
+  border-color: rgba(255,255,255,0.7);
+  transform: translateY(2px) scale(1.15);
+}
+.nav-branch-stop a:hover .nav-branch-stop__dot::after,
+.nav-branch-stop a:focus-visible .nav-branch-stop__dot::after { transform: translate(-50%, -50%) scale(1); }
+.nav-branch-stop__label {
+  font-size: 12px; line-height: 1; display: block;
+  color: rgba(255,255,255,0.6);
+  font-family: 'Space Mono', monospace;
+}
+.nav-branch-stop.is-active .nav-branch-stop__dot {
+  background: #fff; border-color: #fff;
+  box-shadow: 0 0 0 4px rgba(255,255,255,0.15);
+}
+.nav-branch-stop.is-active .nav-branch-stop__label { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-branch__base, .nav-branch__fill, .nav-branch-stop { transition: none !important; }
+}
