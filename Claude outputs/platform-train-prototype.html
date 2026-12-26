@@ -79,7 +79,7 @@
     <button id="btn-depart" type="button">depart</button>
     <button id="btn-xray" type="button" aria-pressed="false">x-ray</button>
   </div>
-  <div class="hud"><span id="hint">scroll to bring the train in</span><span class="hud-gap"></span>click a door to open or close it
+  <div class="hud"><span id="hint">scroll or drag to bring the train in</span><span id="hint-doors" hidden><span class="hud-gap"></span>click a door to open or close it</span>
     <span class="push" id="push" aria-hidden="true"><i></i></span></div>
   <div class="scrub" hidden><span>position</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Train position" /></div>
 </div>
@@ -768,7 +768,7 @@
     return !inFront(p) || toScreen(p)[0] > VW * 1.08;
   }));
   const girl = cars[0].userData.girl;
-  const hint = document.getElementById('hint'), pushBar = document.getElementById('push'), pushFill = pushBar.firstElementChild;
+  const hint = document.getElementById('hint'), hintDoors = document.getElementById('hint-doors'), pushBar = document.getElementById('push'), pushFill = pushBar.firstElementChild;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const anyOpen = allDoors.some(d => d.t > 0.01) || gates.some(g => g.t > 0.01);
@@ -794,8 +794,9 @@
     }
     // hint + the little "keep scrolling" bar
     if (now - lastPushAt > 450) pressure *= Math.exp(-dt * 1.5);                  // stop scrolling for a moment and the push fades
-    hint.textContent = mode === 'approach' ? 'scroll to bring the train in'
-      : mode === 'stopped' ? 'keep scrolling to depart' : mode === 'arriving' ? 'arriving…' : 'departing…';
+    hint.textContent = mode === 'approach' ? 'scroll or drag to bring the train in'
+      : mode === 'stopped' ? 'keep scrolling or dragging to depart' : mode === 'arriving' ? 'arriving…' : 'departing…';
+    hintDoors.hidden = mode !== 'stopped';                                         // train doors only open at the platform
     pushBar.classList.toggle('on', mode === 'stopped' && pressure > 4);
     pushFill.style.width = Math.min(100, pressure / PUSH * 100) + '%';
     // she sways with the train: leans forward as it brakes, back as it pulls away
