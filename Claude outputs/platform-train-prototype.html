@@ -153,7 +153,12 @@
   const offsetEdge = d => edgeGround.map((p, i) => p.clone().addScaledVector(edgeNormals[i], d));
 
   // track centre line = platform edge pushed back by half a car
-  const track = new THREE.CatmullRomCurve3(offsetEdge(W/2 + CLEAR), false, 'centripetal');
+  const centrePts = offsetEdge(W/2 + CLEAR);
+  {   // carry the track on past the viewer (straight along its last heading) so a departing train can leave the frame
+    const n = centrePts.length, end = centrePts[n-1], dir = end.clone().sub(centrePts[n-4]).setY(0).normalize();
+    for (let k = 1; k <= 30; k++) centrePts.push(end.clone().addScaledVector(dir, k * 4));
+  }
+  const track = new THREE.CatmullRomCurve3(centrePts, false, 'centripetal');
   const TRACK_LEN = track.getLength();
   const at = s => track.getPointAt(THREE.MathUtils.clamp(s / TRACK_LEN, 0, 1));
 
@@ -424,7 +429,13 @@
      Motion is driven in screen space: px = where the lead car's nose sits horizontally (in the
      736-wide backdrop). A lookup turns px back into distance along the track. */
   const LUT = [];
-  for (let k = 0; k <= 600; k++) { const sv = k / 600 * TRACK_LEN; LUT.push([sv, toScreen(at(sv))[0]]); }
+  camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  const inFront = v => v.clone().applyMatrix4(camera.matrixWorldInverse).z < -0.5;
+  for (let k = 0; k <= 3000; k++) {
+    const sv = k / 3000 * TRACK_LEN, p = at(sv), x = toScreen(p)[0];
+    if (!inFront(p) || (LUT.length && x < LUT.at(-1)[1])) break;
+    LUT.push([sv, x]);
+  }
   function sOfPx(x) {
     for (let k = 1; k < LUT.length; k++) if (LUT[k][1] >= x) {
       const [s0, x0] = LUT[k-1], [s1, x1] = LUT[k];
@@ -607,11 +618,11 @@
   function project(v) { const q = v.clone().project(camera); return { x: (q.x + 1) / 2, y: (1 - q.y) / 2, z: q.z }; }
   const scrub = document.getElementById('scrub');
   function layout() {
-    placeTrain(sOfPx(px));
+    placeTrain(sDrive !== null ? sDrive : sOfPx(px));
     const lead = cars[0];
     dim.position.copy(new THREE.Vector3(-L/2, DIM_Y, W/2).applyMatrix4(lead.matrixWorld)); dim.rotation.y = lead.rotation.y;
-    const mid = project(new THREE.Vector3(-L/2 + DIM_LEN/2, DIM_Y + 0.35, W/2).applyMatrix4(lead.matrixWorld));
-    Object.assign(dimTag.style, { left: (mid.x * 100) + '%', top: (mid.y * 100) + '%', opacity: mid.x > 0.3 && mid.x < 0.98 ? 1 : 0 });
+    const midW = new THREE.Vector3(-L/2 + DIM_LEN/2, DIM_Y + 0.35, W/2).applyMatrix4(lead.matrixWorld), mid = project(midW);
+    Object.assign(dimTag.style, { left: (mid.x * 100) + '%', top: (mid.y * 100) + '%', opacity: inFront(midW) && mid.x > 0.3 && mid.x < 0.98 ? 1 : 0 });
     // gate leaves step out toward the platform, then slide over the neighbouring barrier, so they stay visible
     gates.forEach(({ leaves, width, depth, t }) => leaves.forEach(({ leaf, sgn }) => {
       const out = THREE.MathUtils.smoothstep(t, 0, 0.3), slide = THREE.MathUtils.smoothstep(t, 0.2, 1);
@@ -628,7 +639,7 @@
   }
 
   const clampP = v => THREE.MathUtils.clamp(v, PX_MIN, PX_MAX);
-  stage.addEventListener('wheel', e => { e.preventDefault(); target = clampP(target + e.deltaY * 0.35); rate = 5; departing = false; }, { passive: false });
+  stage.addEventListener('wheel', e => { e.preventDefault(); target = clampP(target + e.deltaY * 0.35); rate = 5; departing = false; sDrive = null; respawnAt = 0; }, { passive: false });
   // a drag only starts once the pointer has moved a few pixels, so a click on a door doesn't nudge the train
   let dragX = null, pressX = null, pressY = null;
   stage.addEventListener('pointerdown', e => { if (e.target.closest('.controls, .scrub')) return; pressX = e.clientX; pressY = e.clientY; stage.setPointerCapture(e.pointerId); });
@@ -638,13 +649,13 @@
       if (Math.hypot(e.clientX - pressX, e.clientY - pressY) < 6) return;
       dragX = pressX; stage.classList.add('dragging');
     }
-    target = clampP(target + (e.clientX - dragX) * VW / stage.clientWidth); dragX = e.clientX; rate = 6; departing = false;
+    target = clampP(target + (e.clientX - dragX) * VW / stage.clientWidth); dragX = e.clientX; rate = 6; departing = false; sDrive = null; respawnAt = 0;
   });
   const endDrag = () => { dragX = null; pressX = null; stage.classList.remove('dragging'); };
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
-  scrub.addEventListener('input', () => { target = PX_MIN + scrub.value / 1000 * (PX_MAX - PX_MIN); rate = 9; departing = false; });
-  document.getElementById('btn-arrive').addEventListener('click', () => { px = PX_HIDDEN; target = PX_STOP; rate = 1.4; departing = false; });
-  document.getElementById('btn-depart').addEventListener('click', () => { departing = true; speed = 8; });
+  scrub.addEventListener('input', () => { target = PX_MIN + scrub.value / 1000 * (PX_MAX - PX_MIN); rate = 9; departing = false; sDrive = null; respawnAt = 0; });
+  document.getElementById('btn-arrive').addEventListener('click', () => { px = PX_HIDDEN; target = PX_STOP; rate = 1.4; departing = false; sDrive = null; respawnAt = 0; });
+  document.getElementById('btn-depart').addEventListener('click', () => { if (!departing) { departing = true; speed = 0; sDrive = null; } });
   document.getElementById('chk-xray').addEventListener('change', e => {
     [fillMat, solidMat].forEach(m => { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.12 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; });
   });
@@ -689,15 +700,26 @@
   function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); }
   addEventListener('resize', resize); resize();
 
-  let last = performance.now(), lastPx = px, lastV = 0, lean = 0;
+  let last = performance.now(), lastPx = px, lastV = 0, lean = 0, sDrive = null, lastS = 0, lastVS = 0, respawnAt = 0;
+  // the train has left once every car is past the right edge or behind the viewer
+  const trainGone = () => cars.every(c => [-c.userData.length/2, c.userData.length/2].every(x => {
+    const p = new THREE.Vector3(x, 1.5, 0).applyMatrix4(c.matrixWorld);
+    return !inFront(p) || toScreen(p)[0] > VW * 1.08;
+  }));
   const girl = cars[0].userData.girl;
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const anyOpen = allDoors.some(d => d.t > 0.01) || gates.some(g => g.t > 0.01);
-    if (departing) {
+    if (respawnAt) {                                                             // empty platform for a beat, then the next train
+      if (now >= respawnAt) { respawnAt = 0; departing = false; sDrive = null; px = PX_HIDDEN; target = PX_STOP; rate = 1.4; arrivedOpen = false; }
+    } else if (departing) {
       allDoors.forEach(d => d.target = 0); gates.forEach(g => g.target = 0);
-      if (!anyOpen) { speed += dt * 260; px += speed * dt; }                     // doors close first, then it pulls away
-      if (px >= PX_END) { departing = false; px = PX_HIDDEN; target = PX_STOP; rate = 1.4; arrivedOpen = false; }
+      if (!anyOpen) {                                                            // doors close first, then it drives off toward you
+        if (sDrive === null) sDrive = sOfPx(px);
+        speed = Math.min(speed + dt * 3.4, 26);                                  // m/s, picking up speed
+        sDrive = Math.min(sDrive + speed * dt, TRACK_LEN);
+        if (trainGone() || sDrive >= TRACK_LEN) respawnAt = now + 1200;
+      }
     } else {
       px += (target - px) * (1 - Math.exp(-dt * rate));
       if (isStopped()) {
@@ -708,9 +730,15 @@
       }
     }
     // she sways with the train: leans forward as it brakes, back as it pulls away
-    const v = (px - lastPx) / Math.max(dt, 1e-3), acc = (v - lastV) / Math.max(dt, 1e-3);
-    lastPx = px; lastV = v;
-    lean += (THREE.MathUtils.clamp(acc * 0.00012, -0.12, 0.12) - lean) * (1 - Math.exp(-dt * 4));
+    let leanTarget;
+    if (sDrive !== null) {
+      const vs = (sDrive - lastS) / Math.max(dt, 1e-3), as = (vs - lastVS) / Math.max(dt, 1e-3);
+      lastS = sDrive; lastVS = vs; leanTarget = as * 0.03;
+    } else {
+      const v = (px - lastPx) / Math.max(dt, 1e-3), acc = (v - lastV) / Math.max(dt, 1e-3);
+      lastPx = px; lastV = v; lastS = sOfPx(px); lastVS = 0; leanTarget = acc * 0.00012;
+    }
+    lean += (THREE.MathUtils.clamp(leanTarget, -0.12, 0.12) - lean) * (1 - Math.exp(-dt * 4));
     if (girl) girl.rotation.z = lean;
     const step = dt * 1.7;
     [...allDoors, ...gates].forEach(o => { o.t += THREE.MathUtils.clamp(o.target - o.t, -step, step); });
@@ -719,7 +747,7 @@
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__train = { setPx: v => { px = target = v; departing = false; },
+  window.__train = { setPx: v => { px = target = v; departing = false; sDrive = null; respawnAt = 0; },
     setGate: v => { [...allDoors, ...gates].forEach(o => { o.t = o.target = v; }); arrivedOpen = true; },
     doors: () => allDoors.map(d => +d.t.toFixed(2)), gates: () => gates.map(g => +g.t.toFixed(2)),
     doorScreen: i => { const r = stage.getBoundingClientRect(), d = allDoors[i], car = cars[d.car]; const v = new THREE.Vector3(doorXs[d.index] + DOOR_W/2, 1.6, W/2).applyMatrix4(car.matrixWorld); const q = v.project(camera); return [r.left + (q.x+1)/2*r.width, r.top + (1-q.y)/2*r.height]; },
