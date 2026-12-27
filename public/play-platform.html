@@ -57,6 +57,28 @@
   .scrub[hidden] { display: none; }
   :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+  /* ── featured project in the nearest frame: a live, interactive site in a dark device frame ── */
+  .feature {
+    position: absolute; inset: auto; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; container-type: inline-size;
+    display: flex; flex-direction: column; padding: 2.6cqw 2.6cqw 0;
+    background: #0b1020; border-radius: 2.4cqw;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10), 0 0 0 0.45cqw #22305c;
+    pointer-events: none; backface-visibility: hidden;
+  }
+  .feature.is-active { z-index: 10; }
+  .feature__screen { flex: 1; min-height: 0; border-radius: 1.3cqw; overflow: hidden; background: #fff; position: relative; }
+  .feature__screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+  .feature.is-open, .feature.is-open iframe { pointer-events: auto; }
+  .feature__caption {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 3cqw;
+    padding: 2.3cqw 1.2cqw 2.6cqw; font-family: 'Space Mono', ui-monospace, monospace; white-space: nowrap;
+  }
+  .feature__name { font-size: 1.75cqw; font-weight: 700; color: #fff; text-decoration: none; }
+  .feature__name:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+  .feature__desc { font-size: 1.5cqw; color: rgba(255,255,255,0.72); overflow: hidden; text-overflow: ellipsis; }
+  .feature .card-close { font-size: 1.05cqw; opacity: 0; }
+  .fg .poster.has-feature, .fg .poster.has-feature + .poster-inner { opacity: 0; }   /* the frame itself is the poster */
+
   /* ── her speech bubble (same look as the site's speech bubbles: white, blue border, tail) ── */
   .girl-bubble {
     position: absolute; inset: auto; width: auto; height: auto; left: 0; top: 0; z-index: 6;
@@ -178,6 +200,14 @@
  </div>
  </div>
 
+  <div class="feature" id="feature" role="dialog" aria-label="stamp your ticket, an interactive 3D ticket">
+    <div class="feature__screen"><iframe id="feature-frame" src="https://ticket-card.vercel.app/" title="stamp your ticket: spin, stamp and ride a 3D ticket" allow="autoplay; fullscreen"></iframe></div>
+    <div class="feature__caption">
+      <a class="feature__name" href="https://ticket-card.vercel.app/" target="_blank" rel="noopener">stamp your ticket ↗</a>
+      <span class="feature__desc">a 3D ticket you can spin, stamp, and ride.</span>
+    </div>
+    <button class="card-close" id="feature-close" type="button">close</button>
+  </div>
   <div class="controls" role="group" aria-label="Prototype controls">
     <button id="btn-arrive" type="button">arrive</button>
     <button id="btn-depart" type="button">depart</button>
@@ -375,12 +405,13 @@
       }
       return foot.at(-1).x;
     };
-    const POSTERS = [[-8.75, -7.85], [-7.35, -6.25], [-5.75, -4.45]];    // spans along the wall (z, metres), far → near
-    const Y0 = 1.05, Y1 = 2.55, INSET = 0.08;
+    // [z0, z1, y0, y1] in metres, far → near. The nearest one is wide: it holds the live ticket site.
+    const POSTERS = [[-9.0, -8.15, 1.05, 2.55], [-7.85, -6.85, 1.05, 2.55], [-6.45, -4.3, 1.2, 2.55]];
+    const INSET = 0.08;
     const toSvg = v => toScreen(v).map(n => n.toFixed(2)).join(',');
     const quad = (z0, z1, y0, y1, d) => [[z0,y0],[z1,y0],[z1,y1],[z0,y1]].map(([z, y]) => toSvg(new THREE.Vector3(wallX(z) + d, y, z))).join(' ');
     const g = document.getElementById('wall-posters');
-    POSTERS.forEach(([z0, z1]) => {
+    POSTERS.forEach(([z0, z1, Y0, Y1]) => {
       // corners in screen space, ordered like a card: top-left, top-right, bottom-right, bottom-left
       // (the near edge of the wall is on the left of the screen)
       wallPosters.push([[z1, Y1], [z0, Y1], [z0, Y0], [z1, Y0]].map(([z, y]) => toScreen(new THREE.Vector3(wallX(z) + 0.02, y, z))));
@@ -895,7 +926,7 @@
   stage.addEventListener('wheel', e => { e.preventDefault(); if (!lb.state) drive(e.deltaY); }, { passive: false });
   // a drag only starts once the pointer has moved a few pixels, so a click on a door doesn't nudge the train
   let dragX = null, pressX = null, pressY = null;
-  stage.addEventListener('pointerdown', e => { if (lb.state || e.target.closest('.controls, .scrub, .card, .veil, .girl-bubble')) return; pressX = e.clientX; pressY = e.clientY; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointerdown', e => { if (lb.state || e.target.closest('.controls, .scrub, .card, .veil, .girl-bubble, .feature.is-open')) return; pressX = e.clientX; pressY = e.clientY; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener('pointermove', e => {
     if (pressX === null) return;
     if (dragX === null) {
@@ -954,7 +985,7 @@
   let downAt = null;
   stage.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
   stage.addEventListener('pointerup', e => {
-    if (!downAt || lb.state || e.target.closest('.controls, .scrub, .card, .veil, .girl-bubble')) return;
+    if (!downAt || lb.state || e.target.closest('.controls, .scrub, .card, .veil, .girl-bubble, .feature.is-open')) return;
     const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
     if (moved > 5) return;                                                       // that was a drag, not a click
     const ph = posterAt(e); if (ph >= 0) { openPoster(ph); return; }             // the wall is in front of everything
@@ -981,7 +1012,11 @@
   const posterEls = [...document.querySelectorAll('#wall-posters .poster')];
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ZOOM = 1.18, T_OPEN = 720, T_CLOSE = 520;
-  const lb = { state: null, i: -1, t: 0, raf: 0, opener: null };
+  const lb = { state: null, i: -1, t: 0, raf: 0, opener: null, el: null };
+  const feature = document.getElementById('feature'), featureClose = document.getElementById('feature-close'),
+        featureFrame = document.getElementById('feature-frame');
+  const FEATURE = 2;                                                   // the nearest frame
+  posterEls[FEATURE].classList.add('has-feature');
 
   function inPoly(x, y, q) {
     let inside = false;
@@ -1000,7 +1035,7 @@
   const hits = document.getElementById('poster-hits');
   wallPosters.forEach((q, i) => {
     const xs = q.map(p => p[0]), ys = q.map(p => p[1]), b = document.createElement('button');
-    b.className = 'poster-hit'; b.type = 'button'; b.setAttribute('aria-label', `open placeholder ${i + 1}`);
+    b.className = 'poster-hit'; b.type = 'button'; b.setAttribute('aria-label', i === FEATURE ? 'open stamp your ticket' : `open placeholder ${i + 1}`);
     Object.assign(b.style, { left: Math.min(...xs) / VW * 100 + '%', top: Math.min(...ys) / VH * 100 + '%',
       width: (Math.max(...xs) - Math.min(...xs)) / VW * 100 + '%', height: (Math.max(...ys) - Math.min(...ys)) / VH * 100 + '%' });
     b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPoster(i); } });
@@ -1024,21 +1059,36 @@
     const w = Math.min(W * 0.64, H * 0.66 * 1.62), h = w / 1.62;
     return { w, h, x: (W - w) / 2, y: (H - h) / 2 + H * 0.01 };
   }
+  function featureRect() {                           // the live frame opens bigger, it's the thing to play with
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const w = Math.min(W * 0.74, H * 0.84 * 1.5), h = w / 1.5;
+    return { w, h, x: (W - w) / 2, y: (H - h) / 2 + H * 0.01 };
+  }
+  // the feature hangs on the wall: same perspective mapping as a lifting card, at t = 0
+  function hangFeature(z = 1, ox = 0, oy = 0) {
+    const W = stage.clientWidth, H = stage.clientHeight, R = featureRect(), q = wallPosters[FEATURE];
+    const c = q.map(([x, y]) => [ox + (x / VW * W - ox) * z, oy + (y / VH * H - oy) * z]);
+    feature.style.width = R.w + 'px'; feature.style.height = R.h + 'px';
+    feature.style.transform = boxToQuad(R.w, R.h, c);
+  }
   function paint(t) {                                // t: 0 = on the wall, 1 = open
-    const W = stage.clientWidth, H = stage.clientHeight, e = ease(t), R = cardRect();
+    const W = stage.clientWidth, H = stage.clientHeight, e = ease(t), el = lb.el, R = el === feature ? featureRect() : cardRect();
     const q = wallPosters[lb.i], ox = (q[0][0] + q[2][0]) / 2 / VW * W, oy = (q[0][1] + q[2][1]) / 2 / VH * H;
     const z = reduceMotion ? 1 : lerp(1, ZOOM, e);
     world.style.transform = `translate(${ox}px,${oy}px) scale(${z}) translate(${-ox}px,${-oy}px)`;
     veil.style.opacity = e;
+    if (el !== feature) hangFeature(z, ox, oy);                                      // keep it on the zooming wall
     // where the poster is right now (it moves with the zoom) → where the card ends up
     const from = q.map(([x, y]) => [ox + (x / VW * W - ox) * z, oy + (y / VH * H - oy) * z]);
     const to = [[R.x, R.y], [R.x + R.w, R.y], [R.x + R.w, R.y + R.h], [R.x, R.y + R.h]];
     const c = reduceMotion ? to : from.map((p, k) => [lerp(p[0], to[k][0], e), lerp(p[1], to[k][1], e)]);
-    card.style.width = R.w + 'px'; card.style.height = R.h + 'px';
-    card.style.transform = boxToQuad(R.w, R.h, c);
-    card.style.opacity = reduceMotion ? e : Math.min(1, t * 6);
+    el.style.width = R.w + 'px'; el.style.height = R.h + 'px';
+    el.style.transform = boxToQuad(R.w, R.h, c);
     const inner = Math.max(0, Math.min(1, (t - 0.55) / 0.45));                       // contents arrive once it's facing you
-    fades.forEach(el => el.style.opacity = inner);
+    if (el === card) {
+      card.style.opacity = reduceMotion ? e : Math.min(1, t * 6);
+      fades.forEach(f => f.style.opacity = inner);
+    } else featureClose.style.opacity = inner;                                         // the live frame is always visible
   }
   function run(to, dur, done) {
     cancelAnimationFrame(lb.raf);
@@ -1053,18 +1103,26 @@
   function openPoster(i) {
     if (lb.state) return;
     lb.state = 'opening'; lb.i = i; lb.t = 0; lb.opener = document.activeElement;
+    lb.el = i === FEATURE ? feature : card;
     posterEls.forEach(el => el.classList.remove('hover'));
     posterEls[i].classList.add('lifted');
     stage.dataset.hot = '';
-    card.hidden = false; veil.classList.add('on');
+    if (lb.el === card) card.hidden = false; else feature.classList.add('is-active');
+    veil.classList.add('on');
     paint(0);
-    run(1, T_OPEN, () => { lb.state = 'open'; cardClose.focus({ preventScroll: true }); });
+    run(1, T_OPEN, () => {
+      lb.state = 'open';
+      if (lb.el === feature) { feature.classList.add('is-open'); featureClose.focus({ preventScroll: true }); }
+      else cardClose.focus({ preventScroll: true });
+    });
   }
   function closePoster() {
     if (!lb.state || lb.state === 'closing') return;
     lb.state = 'closing';
+    feature.classList.remove('is-open');
     run(0, T_CLOSE, () => {
-      card.hidden = true; veil.classList.remove('on'); world.style.transform = '';
+      if (lb.el === card) card.hidden = true; else feature.classList.remove('is-active');
+      veil.classList.remove('on'); world.style.transform = ''; hangFeature();
       posterEls[lb.i].classList.remove('lifted');
       lb.state = null; lb.i = -1;
       if (lb.opener && lb.opener.focus) lb.opener.focus({ preventScroll: true });
@@ -1072,8 +1130,10 @@
   }
   veil.addEventListener('click', closePoster);
   cardClose.addEventListener('click', closePoster);
+  featureClose.addEventListener('click', closePoster);
+  hangFeature();
   addEventListener('keydown', e => { if (e.key === 'Escape') closePoster(); });
-  addEventListener('resize', () => { if (lb.state) paint(lb.t); });
+  addEventListener('resize', () => { if (lb.state) paint(lb.t); else hangFeature(); });
 
   /* ───────────────────────── cursor (same behaviour as the site's src/js/cursor.js) ─────────────────────────
      The dot follows the mouse exactly, the ring trails behind and appears on anything clickable:
@@ -1090,6 +1150,9 @@
       dot.classList.toggle('hovering', hot); ring.classList.toggle('hovering', hot);
     });
     document.addEventListener('mouseleave', () => { dot.classList.add('hidden'); ring.classList.add('hidden'); });
+    const ff = document.getElementById('feature-frame');                                 // the embedded site draws its own cursor
+    ff.addEventListener('mouseenter', () => { if (feature.classList.contains('is-open')) { dot.classList.add('hidden'); ring.classList.add('hidden'); } });
+    ff.addEventListener('mouseleave', () => { dot.classList.remove('hidden'); ring.classList.remove('hidden'); });
     document.addEventListener('mouseenter', () => { if (seen) { dot.classList.remove('hidden'); ring.classList.remove('hidden'); } });
     addEventListener('click', e => {
       const r = document.createElement('div'); r.className = 'cur-ripple';
@@ -1211,7 +1274,7 @@
     PX_STOP, PX_HIDDEN, PX_END, signFlicking: () => signFx.start >= 0, avatarShown: () => avatarFx.pops[0].visible, avatarScale: () => +avatarFx.pops[0].scale.x.toFixed(2), pickAt: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r ? Object.keys(r).filter(k => r[k]) : null; }, avatarPose: sc => { avatarFx.start = -1; avatarFx.pops.forEach((m, i) => { m.visible = true; m.scale.setScalar(sc); m.position.z = (i ? -1 : 1) * (0.048 + 0.12 * Math.max(0, (sc - 1) / 1.6)); }); },
     posterCenter: i => { const r = stage.getBoundingClientRect(), q = wallPosters[i]; const x = q.reduce((s, p) => s + p[0], 0) / 4, y = q.reduce((s, p) => s + p[1], 0) / 4; return [r.left + x / VW * r.width, r.top + y / VH * r.height]; },
     lightbox: () => lb.state, bubble: () => bubbleOpen, girlScreen: () => { const v = new THREE.Vector3(0, 1.2, 0); girl.localToWorld(v); const q = v.project(camera), r = stage.getBoundingClientRect(); return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; }, trainShown: () => cars[0].visible, respawning: () => !!respawnAt,
-    lbFreeze: (i, t) => { lb.state = 'open'; lb.i = i; lb.t = t; posterEls[i].classList.add('lifted'); card.hidden = false; veil.classList.add('on'); paint(t); } };
+    lbFreeze: (i, t) => { lb.state = 'open'; lb.i = i; lb.t = t; lb.el = i === FEATURE ? feature : card; posterEls[i].classList.add('lifted'); if (lb.el === card) card.hidden = false; else feature.classList.add('is-active'); veil.classList.add('on'); paint(t); } };
 })();
 </script>
 </body>
