@@ -83,6 +83,8 @@
     display: flex; align-items: baseline; justify-content: space-between; gap: 3cqw;
     padding: 2.3cqw 1.2cqw 2.6cqw; font-family: 'Space Mono', ui-monospace, monospace; white-space: nowrap;
   }
+  .feature__title { display: inline-flex; align-items: baseline; gap: 1.2cqw; }
+  .feature__year { font-size: 1.75cqw; color: rgba(255,255,255,0.6); font-variant-numeric: tabular-nums; }   /* lighter, like the example */
   .feature__name { font-size: 1.75cqw; font-weight: 700; color: #fff; text-decoration: none; }
   .feature__name:hover { text-decoration: underline; text-underline-offset: 0.3em; }
   .feature__desc { font-size: 1.5cqw; color: rgba(255,255,255,0.72); overflow: hidden; text-overflow: ellipsis; }
@@ -224,7 +226,7 @@
   <div class="feature" data-poster="2" role="dialog" aria-label="stamp your ticket, an interactive 3D ticket">
     <div class="feature__screen"><div class="feature__still"><b>stamp your ticket</b><span>click to play</span></div><iframe data-src="https://ticket-card.vercel.app/" title="stamp your ticket: spin, stamp and ride a 3D ticket" allow="autoplay; fullscreen"></iframe></div>
     <div class="feature__caption">
-      <a class="feature__name" href="https://ticket-card.vercel.app/" target="_blank" rel="noopener">stamp your ticket ↗</a>
+      <span class="feature__title"><span class="feature__year">2026</span><a class="feature__name" href="https://ticket-card.vercel.app/" target="_blank" rel="noopener">stamp your ticket ↗</a></span>
       <span class="feature__desc">a 3D ticket you can spin, stamp, and ride.</span>
     </div>
     <button class="card-close" type="button">close</button>
@@ -232,7 +234,7 @@
   <div class="feature" data-poster="1" role="dialog" aria-label="elaine keychain, an interactive 3D keychain">
     <div class="feature__screen"><div class="feature__still"><b>elaine keychain</b><span>click to play</span></div><iframe data-src="https://elaine-keychain.vercel.app/" title="elaine keychain: a swinging 3D keychain with a charm, an acrylic key and a tamagotchi" allow="autoplay; fullscreen"></iframe></div>
     <div class="feature__caption">
-      <a class="feature__name" href="https://elaine-keychain.vercel.app/" target="_blank" rel="noopener">elaine keychain ↗</a>
+      <span class="feature__title"><span class="feature__year">2026</span><a class="feature__name" href="https://elaine-keychain.vercel.app/" target="_blank" rel="noopener">elaine keychain ↗</a></span>
       <span class="feature__desc">an interactive 3d keychain</span>
     </div>
     <button class="card-close" type="button">close</button>
