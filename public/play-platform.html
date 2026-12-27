@@ -101,6 +101,7 @@
     color: #1a52d4; text-decoration: none; border-bottom: 1px solid rgba(26,82,212,0.45);
   }
   .girl-bubble__link:hover { border-color: #1a52d4; }
+  #mouse-bubble { white-space: normal; width: max-content; max-width: 250px; }   /* the long line wraps onto two */
 
   /* ── the site's cursor (same as src/css/cursor.css + play.html), so the scene matches the page ── */
   *, *::before, *::after { cursor: none !important; }
@@ -235,6 +236,7 @@
     <p class="girl-bubble__main">wondering what i’m listening to?</p>
     <a class="girl-bubble__link" href="https://open.spotify.com/user/q0xzx8ebk5ji1hvc369yhy34q" target="_blank" rel="noopener">my spotify ↗</a>
   </div>
+  <div class="girl-bubble" id="mouse-bubble" role="status" aria-live="polite"><p class="girl-bubble__main" id="mouse-line"></p></div>
   <div class="veil" id="veil"></div>
   <div class="card" id="card" role="dialog" aria-modal="true" aria-label="Play piece" hidden>
     <div class="panel panel-art fade"><span>image / video</span></div>
@@ -1005,7 +1007,7 @@
     if (!downAt || lb.state || e.target.closest('.controls, .scrub, .card, .veil, .girl-bubble, .feature.is-open')) return;
     const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null;
     if (moved > 5) return;                                                       // that was a drag, not a click
-    if (mouseAt(e)) { toggleMouse(); return; }                                   // the mouse hole
+    const mw = mouseAt(e); if (mw) { mouseFx.toggle(mw); return; }               // the mouse hole / the mouse
     const ph = posterAt(e); if (ph >= 0) { openPoster(ph); return; }             // the wall is in front of everything
     const hit = pick(e);
     if (bubbleOpen && !(hit && hit.girl)) setBubble(false);                     // clicking anywhere else closes her bubble
@@ -1017,7 +1019,7 @@
     posterEls.forEach((el, i) => el.classList.toggle('hover', i === ph));
     const ph3 = ph < 0 ? pick(e) : null;
     avatarFx.hover = !!(ph3 && ph3.avatar && avatarFx.pops[0].scale.x > 1.3);
-    const mh = mouseAt(e); document.getElementById('mouse-hole').classList.toggle('hover', mh);
+    const mh = mouseAt(e); document.getElementById('mouse-hole').classList.toggle('hover', mh === 'hole');
     stage.dataset.hot = ph >= 0 || ph3 || mh ? '1' : '';                          // a poster or door: the cursor shows its hover ring
   });
 
@@ -1107,21 +1109,43 @@
       anim = requestAnimationFrame(step);
     }
     pose(HIDE); clip(true);
-    const toggle = () => { out = !out; out ? play(OUT) : play(BACK, () => img.setAttribute('opacity', '0')); };
-    // hit area: the hole, plus the mouse itself once it's out
-    const hit = (x, y) => (x > hx0 - 3 && x < hx1 + 3 && y > base - HH - 3 && y < base + 4) ||   // the hole
-                          (out && x > HOME.x - MW / 2 && x < HOME.x + MW / 2 && y > HOME.y - MH && y < HOME.y);
+    // what it says once it's out (and again whenever it's clicked)
+    const bubble = document.getElementById('mouse-bubble'), lineEl = document.getElementById('mouse-line');
+    const LINES = [['curious how i built this play page?', 2600], ['well that’s too bad because i haven’t finished writing it yet…', 3800]];
+    let talk = [];
+    const hush = () => { talk.forEach(clearTimeout); talk = []; bubble.classList.remove('visible'); };
+    function say() {
+      hush();
+      bubble.style.left = ((HOME.x + MW * 0.22) / VW * 100) + '%';              // over its head
+      bubble.style.top = ((HOME.y - MH * 0.95) / VH * 100) + '%';
+      let at = 0;
+      LINES.forEach(([text, ms]) => {
+        talk.push(setTimeout(() => {
+          bubble.classList.remove('visible');
+          talk.push(setTimeout(() => { lineEl.textContent = text; bubble.classList.add('visible'); }, at ? 180 : 0));
+        }, at));
+        at += ms;
+      });
+      talk.push(setTimeout(() => bubble.classList.remove('visible'), at));
+    }
+    // click the hole: out / back in. Click the mouse while it's out: it talks again.
+    const toggle = what => {
+      if (out && what === 'mouse') { say(); return; }
+      out = !out;
+      if (out) play(OUT, say); else { hush(); play(BACK, () => img.setAttribute('opacity', '0')); }
+    };
+    const hit = (x, y) => (out && x > HOME.x - MW / 2 && x < HOME.x + MW / 2 && y > HOME.y - MH && y < HOME.y) ? 'mouse'
+                        : (x > hx0 - 3 && x < hx1 + 3 && y > base - HH - 3 && y < base + 4) ? 'hole' : null;
     const seek = (ms, back = false) => {                              // test hook: show the animation at a moment
       cancelAnimationFrame(anim);
       for (const [d, f] of (back ? BACK : OUT)) { if (ms <= d) { f(ms / d); return; } f(1); ms -= d; }
     };
-    return { toggle, hit, isOut: () => out, seek };
+    return { toggle, hit, isOut: () => out, seek, hush, talking: () => bubble.classList.contains('visible') ? lineEl.textContent : '' };
   })();
   function mouseAt(e) {
     const r = stage.getBoundingClientRect();
     return mouseFx.hit((e.clientX - r.left) / r.width * VW, (e.clientY - r.top) / r.height * VH);
   }
-  const toggleMouse = () => mouseFx.toggle();
 
   /* ───────────────────────── poster → card ("lift off the wall") ─────────────────────────
      The card is laid out flat at its final size, then a perspective transform (matrix3d) pins its
@@ -1228,6 +1252,7 @@
   function openPoster(i) {
     if (lb.state) return;
     lb.state = 'opening'; lb.i = i; lb.t = 0; lb.opener = document.activeElement;
+    mouseFx.hush();
     lb.el = featureAt(i) ? featureAt(i).el : card;
     posterEls.forEach(el => el.classList.remove('hover'));
     posterEls[i].classList.add('lifted');
@@ -1402,7 +1427,7 @@
     doorScreen: i => { const r = stage.getBoundingClientRect(), d = allDoors[i], car = cars[d.car]; const v = new THREE.Vector3(doorXs[d.index] + DOOR_W/2, 1.6, W/2).applyMatrix4(car.matrixWorld); const q = v.project(camera); return [r.left + (q.x+1)/2*r.width, r.top + (1-q.y)/2*r.height]; },
     PX_STOP, PX_HIDDEN, PX_END, signFlicking: () => signFx.start >= 0, avatarShown: () => avatarFx.pops[0].visible, avatarScale: () => +avatarFx.pops[0].scale.x.toFixed(2), pickAt: (x, y) => { const r = pick({ clientX: x, clientY: y }); return r ? Object.keys(r).filter(k => r[k]) : null; }, avatarPose: sc => { avatarFx.start = -1; avatarFx.pops.forEach((m, i) => { m.visible = true; m.scale.setScalar(sc); m.position.z = (i ? -1 : 1) * (0.048 + 0.12 * Math.max(0, (sc - 1) / 1.6)); }); },
     posterCenter: i => { const r = stage.getBoundingClientRect(), q = wallPosters[i]; const x = q.reduce((s, p) => s + p[0], 0) / 4, y = q.reduce((s, p) => s + p[1], 0) / 4; return [r.left + x / VW * r.width, r.top + y / VH * r.height]; },
-    lightbox: () => lb.state, mouseOut: () => mouseFx.isOut(), mouseSeek: (ms, back) => mouseFx.seek(ms, back), mouseScreen: () => { const r = stage.getBoundingClientRect(); return [r.left + 124 / VW * r.width, r.top + 308 / VH * r.height]; }, bubble: () => bubbleOpen, girlScreen: () => { const v = new THREE.Vector3(0, 1.2, 0); girl.localToWorld(v); const q = v.project(camera), r = stage.getBoundingClientRect(); return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; }, trainShown: () => cars[0].visible, respawning: () => !!respawnAt,
+    lightbox: () => lb.state, mouseOut: () => mouseFx.isOut(), mouseSays: () => mouseFx.talking(), mouseBody: () => { const r = stage.getBoundingClientRect(); return [r.left + 141.6 / VW * r.width, r.top + 302 / VH * r.height]; }, mouseSeek: (ms, back) => mouseFx.seek(ms, back), mouseScreen: () => { const r = stage.getBoundingClientRect(); return [r.left + 124 / VW * r.width, r.top + 308 / VH * r.height]; }, bubble: () => bubbleOpen, girlScreen: () => { const v = new THREE.Vector3(0, 1.2, 0); girl.localToWorld(v); const q = v.project(camera), r = stage.getBoundingClientRect(); return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; }, trainShown: () => cars[0].visible, respawning: () => !!respawnAt,
     lbFreeze: (i, t) => { lb.state = 'open'; lb.i = i; lb.t = t; lb.el = featureAt(i) ? featureAt(i).el : card; posterEls[i].classList.add('lifted'); if (lb.el === card) card.hidden = false; else lb.el.classList.add('is-active'); veil.classList.add('on'); paint(t); } };
 })();
 </script>
