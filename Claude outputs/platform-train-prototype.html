@@ -415,8 +415,9 @@
       }
       return foot.at(-1).x;
     };
-    // [z0, z1, y0, y1] in metres, far → near. The nearest one is wide: it holds the live ticket site.
-    const POSTERS = [[-9.15, -8.5, 1.05, 2.55], [-8.0, -6.6, 1.3, 2.4], [-6.05, -4.3, 1.2, 2.55]];
+    // [z0, z1, y0, y1] in metres, far → near. All three are the same real size (1.4 × 0.95 m, the live
+    // frames' shape) with even gaps, so they only differ on screen by perspective.
+    const POSTERS = [[-9.15, -7.75, 1.3, 2.25], [-7.4, -6.0, 1.3, 2.25], [-5.65, -4.25, 1.3, 2.25]];
     const INSET = 0.08;
     const toSvg = v => toScreen(v).map(n => n.toFixed(2)).join(',');
     const quad = (z0, z1, y0, y1, d) => [[z0,y0],[z1,y0],[z1,y1],[z0,y1]].map(([z, y]) => toSvg(new THREE.Vector3(wallX(z) + d, y, z))).join(' ');
