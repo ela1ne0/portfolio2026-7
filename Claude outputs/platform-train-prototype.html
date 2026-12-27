@@ -61,12 +61,12 @@
   .feature {
     position: absolute; inset: auto; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; container-type: inline-size;
     display: flex; flex-direction: column; padding: 2.6cqw 2.6cqw 0;
-    background: #153fb0; border-radius: 2.4cqw;                                  /* the site's darker blue, outlined in white like the rest of the line art */
-    box-shadow: 0 0 0 max(1.5px, 0.16cqw) #fff;
+    background: #153fb0; border-radius: 2.4cqw;                                  /* the site's darker blue; no white outline, it sets itself apart by tone */
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.14);
     pointer-events: none; backface-visibility: hidden;
   }
   .feature.is-active { z-index: 10; }
-  .feature__screen { flex: 1; min-height: 0; border-radius: 1.3cqw; overflow: hidden; background: #fff; position: relative; box-shadow: 0 0 0 max(1px, 0.1cqw) rgba(255,255,255,0.6); }
+  .feature__screen { flex: 1; min-height: 0; border-radius: 1.3cqw; overflow: hidden; background: #fff; position: relative; }
   .feature__screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
   .feature.is-open, .feature.is-open iframe { pointer-events: auto; }
   .feature__caption {
@@ -76,7 +76,9 @@
   .feature__name { font-size: 1.75cqw; font-weight: 700; color: #fff; text-decoration: none; }
   .feature__name:hover { text-decoration: underline; text-underline-offset: 0.3em; }
   .feature__desc { font-size: 1.5cqw; color: rgba(255,255,255,0.72); overflow: hidden; text-overflow: ellipsis; }
-  .feature .card-close { font-size: 1.05cqw; opacity: 0; }
+  /* close: a borderless tab in the frame's own colour, so it reads as part of the frame */
+  .feature .card-close { font-size: 1.05cqw; opacity: 0; border: 0; background: #153fb0; color: rgba(255,255,255,0.85); padding: 0.6cqw 1.2cqw; border-radius: 0.8cqw 0.8cqw 0 0; right: 2.6cqw; top: 1px; }
+  .feature .card-close:hover { background: #153fb0; color: #fff; text-decoration: underline; text-underline-offset: 0.3em; }
   .fg .poster.has-feature, .fg .poster.has-feature + .poster-inner { opacity: 0; }   /* the frame itself is the poster */
 
   /* ── her speech bubble (same look as the site's speech bubbles: white, blue border, tail) ── */
@@ -1112,8 +1114,11 @@
     paint(0);
     run(1, T_OPEN, () => {
       lb.state = 'open';
-      if (lb.el === feature) { feature.classList.add('is-open'); featureClose.focus({ preventScroll: true }); }
-      else cardClose.focus({ preventScroll: true });
+      if (lb.el === feature) feature.classList.add('is-open');
+      // move focus to "close" only for keyboard users (opened from a poster's hidden button), so a mouse
+      // click doesn't leave a focus ring on it
+      if (lb.opener && lb.opener.classList && lb.opener.classList.contains('poster-hit'))
+        (lb.el === feature ? featureClose : cardClose).focus({ preventScroll: true });
     });
   }
   function closePoster() {
