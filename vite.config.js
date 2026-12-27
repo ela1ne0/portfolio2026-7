@@ -1,7 +1,18 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
+import { execSync } from 'child_process'
+
+// date of the latest commit, for the footer's "last push" tracker (src/js/last-push.js).
+// Vercel builds each push from git, so this is the date of the last push. If git isn't
+// available (e.g. a deploy made with `vercel --prod` from the CLI), it falls back to the build time.
+let lastPush
+try { lastPush = execSync('git log -1 --format=%cI', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch {}
+if (!lastPush) lastPush = new Date().toISOString()
 
 export default defineConfig({
+  define: {
+    __LAST_PUSH__: JSON.stringify(lastPush),
+  },
   build: {
     rollupOptions: {
       input: {
