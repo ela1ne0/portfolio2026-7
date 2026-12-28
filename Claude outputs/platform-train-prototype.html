@@ -234,6 +234,14 @@
     </div>
     <button class="card-close" type="button">close</button>
   </div>
+  <div class="feature feature--art" data-poster="3" data-aspect="1.239" role="dialog" aria-label="My Grandparents’ Village, acrylic painting, 2024">
+    <div class="feature__screen"><img class="feature__art" src="art/my-grandparents-village.jpg" alt="My Grandparents’ Village: acrylic painting of an old wooden pavilion beside a stone path and a stream, with green fields and misty mountains behind" /></div>
+    <div class="feature__caption">
+      <span class="feature__title"><span class="feature__year">2024</span><span class="feature__name">My Grandparents’ Village</span></span>
+      <span class="feature__desc">acrylic on canvas</span>
+    </div>
+    <button class="card-close" type="button">close</button>
+  </div>
   <div class="feature feature--art" data-poster="0" data-aspect="1.153" role="dialog" aria-label="Interrupting Something?, acrylic painting, 2025">
     <div class="feature__screen"><img class="feature__art" src="art/interrupting-something.jpg" alt="Interrupting Something?: acrylic painting of a hand and one eye peeking through a torn gap in a pale wall, framed by twisting blue-grey trees" /></div>
     <div class="feature__caption">
@@ -839,7 +847,8 @@
       const a = P(x0, y1), b = P(x1, y1), c = P(x1, y0), d = P(x0, y0);
       return a[0] <= b[0] ? [a, b, c, d] : [b, a, d, c];
     };
-    const outer = corners(-0.27, 0.27, 1.3, 2.05), inner = corners(-0.22, 0.22, 1.35, 2.0);
+    // landscape now: it holds "My Grandparents' Village" in a frame (0.72 × 0.58 m, the frame's shape)
+    const outer = corners(-0.36, 0.36, 1.42, 2.0), inner = corners(-0.31, 0.31, 1.47, 1.95);
     const pts = q => q.map(p => p.map(n => n.toFixed(2)).join(',')).join(' ');
     wallPosters.push(outer);
     document.getElementById('wall-posters').insertAdjacentHTML('beforeend',
