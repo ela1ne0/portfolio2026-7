@@ -80,6 +80,7 @@
     background: #fff; border-radius: 99px; padding: 0.7cqw 1.6cqw; box-shadow: 0 0.3cqw 1.2cqw rgba(10,34,110,0.18);
   }
   .feature.is-live .feature__still { opacity: 0; pointer-events: none; }
+  .feature__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .feature.is-open, .feature.is-open iframe { pointer-events: auto; }
   .feature__caption {
     display: flex; align-items: baseline; justify-content: space-between; gap: 3cqw;
@@ -230,6 +231,14 @@
     <div class="feature__caption">
       <span class="feature__title"><span class="feature__year">2026</span><a class="feature__name" href="https://ticket-card.vercel.app/" target="_blank" rel="noopener">stamp your ticket ↗</a></span>
       <span class="feature__desc">a 3D ticket you can spin, stamp, and ride.</span>
+    </div>
+    <button class="card-close" type="button">close</button>
+  </div>
+  <div class="feature feature--art" data-poster="0" data-aspect="1.153" role="dialog" aria-label="Interrupting Something?, acrylic painting, 2025">
+    <div class="feature__screen"><img class="feature__art" src="art/interrupting-something.jpg" alt="Interrupting Something?: acrylic painting of a hand and one eye peeking through a torn gap in a pale wall, framed by twisting blue-grey trees" /></div>
+    <div class="feature__caption">
+      <span class="feature__title"><span class="feature__year">2025</span><span class="feature__name">Interrupting Something?</span></span>
+      <span class="feature__desc">acrylic on canvas</span>
     </div>
     <button class="card-close" type="button">close</button>
   </div>
@@ -443,7 +452,7 @@
     };
     // [z0, z1, y0, y1] in metres, far → near. All three are the same real size (1.4 × 0.95 m, the live
     // frames' shape) with even gaps, so they only differ on screen by perspective.
-    const POSTERS = [[-9.15, -7.75, 1.3, 2.25], [-7.4, -6.0, 1.3, 2.25], [-5.65, -4.25, 1.3, 2.25]];
+    const POSTERS = [[-8.85, -7.75, 1.3, 2.25], [-7.4, -6.0, 1.3, 2.25], [-5.65, -4.25, 1.3, 2.25]];   // far one: the painting's shape
     const INSET = 0.08;
     const toSvg = v => toScreen(v).map(n => n.toFixed(2)).join(',');
     const quad = (z0, z1, y0, y1, d) => [[z0,y0],[z1,y0],[z1,y1],[z0,y1]].map(([z, y]) => toSvg(new THREE.Vector3(wallX(z) + d, y, z))).join(' ');
@@ -1182,17 +1191,21 @@
   const features = [...document.querySelectorAll('.feature')].map(el => ({ i: +el.dataset.poster, el, close: el.querySelector('.card-close'), name: el.querySelector('.feature__name').textContent.replace(' ↗', '') }));
   const featureAt = i => features.find(f => f.i === i);
   features.forEach(f => {
+    f.aspect = +f.el.dataset.aspect || 1.5;
     f.frame = f.el.querySelector('iframe');
+    if (!f.frame) return;                                             // a painting: nothing to load
     f.still = f.el.querySelector('.feature__still');
     f.frame.addEventListener('load', () => { if (f.frame.src && f.frame.src !== 'about:blank') f.el.classList.add('is-live'); });
   });
   function goLive(f) {                                                 // load the real site once it's facing you
+    if (!f.frame) return;
     if (!f.frame.getAttribute('src') || f.frame.getAttribute('src') === 'about:blank') {
       f.still.querySelector('span').textContent = 'loading…';
       f.frame.src = f.frame.dataset.src;
     }
   }
   function goStill(f) {                                                // back on the wall: unload it so it stops running
+    if (!f.frame) return;
     f.el.classList.remove('is-live');
     f.still.querySelector('span').textContent = 'click to play';
     f.frame.src = 'about:blank';
@@ -1241,23 +1254,24 @@
     const w = Math.min(W * 0.64, H * 0.66 * 1.62), h = w / 1.62;
     return { w, h, x: (W - w) / 2, y: (H - h) / 2 + H * 0.01 };
   }
-  function featureRect() {                           // the live frame opens bigger, it's the thing to play with
-    const W = stage.clientWidth, H = stage.clientHeight;
-    const w = Math.min(W * 0.74, H * 0.84 * 1.5), h = w / 1.5;
+  function featureRect(f) {                          // the frames open bigger than the card; each keeps its own shape
+    const W = stage.clientWidth, H = stage.clientHeight, A = (f && f.aspect) || 1.5;
+    const w = Math.min(W * 0.74, H * 0.84 * A), h = w / A;
     return { w, h, x: (W - w) / 2, y: (H - h) / 2 + H * 0.01 };
   }
   // frames hang on the wall: same perspective mapping as a lifting card, at t = 0
   function hangFeatures(z = 1, ox = 0, oy = 0, except = null) {
-    const W = stage.clientWidth, H = stage.clientHeight, R = featureRect();
+    const W = stage.clientWidth, H = stage.clientHeight;
     features.forEach(f => {
       if (f.el === except) return;
+      const R = featureRect(f);
       const c = wallPosters[f.i].map(([x, y]) => [ox + (x / VW * W - ox) * z, oy + (y / VH * H - oy) * z]);
       f.el.style.width = R.w + 'px'; f.el.style.height = R.h + 'px';
       f.el.style.transform = boxToQuad(R.w, R.h, c);
     });
   }
   function paint(t) {                                // t: 0 = on the wall, 1 = open
-    const W = stage.clientWidth, H = stage.clientHeight, e = ease(t), el = lb.el, R = isFeature(el) ? featureRect() : cardRect();
+    const W = stage.clientWidth, H = stage.clientHeight, e = ease(t), el = lb.el, R = isFeature(el) ? featureRect(features.find(f => f.el === el)) : cardRect();
     const q = wallPosters[lb.i], ox = (q[0][0] + q[2][0]) / 2 / VW * W, oy = (q[0][1] + q[2][1]) / 2 / VH * H;
     const z = reduceMotion ? 1 : lerp(1, ZOOM, e);
     world.style.transform = `translate(${ox}px,${oy}px) scale(${z}) translate(${-ox}px,${-oy}px)`;
