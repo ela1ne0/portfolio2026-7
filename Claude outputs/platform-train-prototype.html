@@ -270,7 +270,7 @@
     <button id="btn-arrive" type="button">arrive</button>
     <button id="btn-depart" type="button">depart</button>
     <button id="btn-xray" type="button" aria-pressed="false">x-ray</button>
-    <button id="btn-time" type="button" title="change the time of day">time · now</button>
+    <button id="btn-time" type="button" title="change the time of day">time now</button>
   </div>
   <div class="hud"><span id="hint">scroll or drag to bring the train in</span><span id="hint-doors" hidden><span class="hud-gap"></span>click a door to open or close it</span>
     <span class="push" id="push" aria-hidden="true"><i></i></span></div>
@@ -961,7 +961,7 @@
   /* ───────────────────────── time of day ─────────────────────────
      The station follows the visitor's clock. Everything stays in the site's blue: the drawn backdrop
      gets a wash, the 3D fills are retinted to the same colour, and the white ink stays white.
-     Morning is a touch lighter, evenings go violet-blue, nights go navy. From the evening on the
+     Mornings and days are the normal look, evenings go violet-blue, nights go navy. From the evening on the
      train's windows glow and the "play" sign lights up. The "time" button previews each look. */
   const SIGN_BLUE = new THREE.Color(0x1a52d4), INK = new THREE.Color(0xffffff), LIT = new THREE.Color(0xeef3ff);
   const skyColor = new THREE.Color(0x1a52d4);
@@ -979,13 +979,12 @@
   const tod = (() => {
     const BLUE = [26, 82, 212];
     const LOOKS = {
-      morning: { tint: [178, 206, 255], a: 0.16, glow: 0 },
       day:     { tint: [26, 82, 212],   a: 0,    glow: 0 },
       evening: { tint: [46, 26, 140],   a: 0.36, glow: 0.7 },
       night:   { tint: [4, 14, 60],     a: 0.6,  glow: 1 },
     };
     // the day as stops on a 24-hour clock (local time); the looks blend between them
-    const STOPS = [[0, 'night'], [4.5, 'night'], [6.5, 'morning'], [9.5, 'morning'], [11, 'day'], [16, 'day'],
+    const STOPS = [[0, 'night'], [4.5, 'night'], [6.5, 'day'], [16, 'day'],
                    [18, 'evening'], [19.5, 'evening'], [21, 'night'], [24, 'night']];
     const lerp = (a, b, t) => a + (b - a) * t;
     const mix = (A, B, t) => ({ tint: A.tint.map((v, i) => lerp(v, B.tint[i], t)), a: lerp(A.a, B.a, t), glow: lerp(A.glow, B.glow, t) });
@@ -997,7 +996,7 @@
       }
       return LOOKS.night;
     };
-    const phaseAt = h => (h < 5.5 || h >= 20.25) ? 'night' : h < 10.25 ? 'morning' : h < 17 ? 'day' : 'evening';
+    const phaseAt = h => (h < 5.5 || h >= 20.25) ? 'night' : h < 17 ? 'day' : 'evening';
     const clock = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
     const rgb = c => `rgb(${c.map(Math.round).join(',')})`, rgba = (c, a) => `rgba(${c.map(Math.round).join(',')},${a})`;
     const root = document.documentElement.style;
@@ -1020,8 +1019,8 @@
       paintSign();
       invalidate();
     }
-    // the button cycles: now (your clock) → morning → day → evening → night → now
-    const PRESETS = [['now', null], ['morning', 8], ['day', 13], ['evening', 19], ['night', 23]];
+    // the button cycles: now (your clock) → day → evening → night → now
+    const PRESETS = [['now', null], ['day', 13], ['evening', 19], ['night', 23]];
     const btn = document.getElementById('btn-time');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mode = 0, fixed = null, tw = null;
@@ -1030,7 +1029,7 @@
       if (fixed !== null && mode === 0) return String(Math.floor(fixed)).padStart(2, '0') + ':' + String(Math.round(fixed % 1 * 60)).padStart(2, '0');
       return PRESETS[mode][0];
     };
-    const sync = () => { btn.textContent = 'time · ' + label(); btn.title = mode === 0 && fixed === null ? `following your clock (${phaseAt(clock())}). click to preview other times` : 'click for the next time of day'; };
+    const sync = () => { btn.textContent = 'time ' + label(); btn.title = mode === 0 && fixed === null ? `following your clock (${phaseAt(clock())}). click to preview other times` : 'click for the next time of day'; };
     function go(dur) {
       const to = lookAt(target());
       if (reduced || !dur) { tw = null; apply(to); } else tw = { from: todNow, to, t0: performance.now(), dur };
