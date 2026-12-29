@@ -942,15 +942,22 @@
     document.fonts?.load('700 200px "Space Mono"').then(drawLabel, () => {});
     const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
     signFx.mats = [labelMat, iconMat].map(m => ({ m, base: m.opacity }));
-    // at night the sign is a lit box: a pale face with blue type, and a soft halo around it
+    // at night the sign is a lit box: a pale face with blue type, and a faint bloom hugging its edges
+    // (light falls off fast, like a real lightbox, instead of a big halo)
+    const GW = 2.1, GH = 1.0, BW = 1.5, BH = 0.42, FALL = 0.075;          // glow plane and box size (m), falloff
     const hc = document.createElement('canvas'); hc.width = 256; hc.height = 128;
-    { const c = hc.getContext('2d'), gr = c.createRadialGradient(64, 64, 4, 64, 64, 64);
-      gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      c.setTransform(2, 0, 0, 1, 0, 0); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); }
+    { const c = hc.getContext('2d'), img = c.createImageData(hc.width, hc.height);
+      for (let y = 0; y < hc.height; y++) for (let x = 0; x < hc.width; x++) {
+        const mx = Math.abs((x + 0.5) / hc.width - 0.5) * GW - BW / 2, my = Math.abs((y + 0.5) / hc.height - 0.5) * GH - BH / 2;
+        const d = Math.hypot(Math.max(mx, 0), Math.max(my, 0));            // metres outside the box
+        const a = Math.exp(-(d / FALL) * (d / FALL)) * (1 - Math.min(1, d / (GH / 2 - BH / 2)));   // soft, and zero at the plane's edge
+        const i = (y * hc.width + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(a * 255);
+      }
+      c.putImageData(img, 0, 0); }
     // (a plane through the middle of the box: the box's faces hide its centre from either side, so only the rim of light shows)
-    const haloMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hc), color: 0xb8ccff, transparent: true, opacity: 0,
+    const haloMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hc), color: 0xc4d4ff, transparent: true, opacity: 0,
       depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.25), haloMat); halo.position.set(0, -0.91, 0); halo.visible = false; sign.add(halo);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(GW, GH), haloMat); halo.position.set(0, -0.91, 0); halo.visible = false; sign.add(halo);
     signFx.light = { box: signBoxMat, label: labelMat, icon: iconMat, halo: haloMat, haloObj: halo };
     [[0.047, 0], [-0.047, Math.PI]].forEach(([zf, ry]) => {
       const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.34), labelMat);
@@ -974,7 +981,7 @@
     S.icon.color.copy(INK).lerp(SIGN_BLUE, on);
     const op = lvl + (1 - lvl) * g;                              // by day the type flickers; at night the whole box does
     signFx.mats.forEach(({ m, base }) => { m.opacity = base * op; });
-    S.halo.opacity = on * 0.5; S.haloObj.visible = on > 0.01;
+    S.halo.opacity = on * 0.3; S.haloObj.visible = on > 0.01;
   }
   const tod = (() => {
     const BLUE = [26, 82, 212];
