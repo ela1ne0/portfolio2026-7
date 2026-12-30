@@ -523,7 +523,7 @@ body {
    Body copy stays under ~62ch at 150% line height; figures run the full column width. */
 .cs-container { max-width: 720px; }
 .cs-hero { margin-bottom: 28px; }
-.cs-title { font-size: 46px; text-wrap: balance; max-width: 15ch; }
+.cs-title { font-size: 40px; line-height: 1.12; text-wrap: balance; max-width: none; }   /* two lines, not a stack */
 .cs-desc { font-size: 15px; line-height: 1.6; max-width: 56ch; color: rgba(255,255,255,0.78); }
 .cs-tags { margin-bottom: 0; }
 .cs-ticket { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 72px; }
@@ -652,7 +652,7 @@ body {
 
 @media (max-width: 900px) {
   .cs-container { padding: 76px 22px 0; }
-  .cs-title { font-size: 36px; }
+  .cs-title { font-size: 32px; }
   .cs-section__title--big { font-size: 34px; }
   .cs-ticket { grid-template-columns: 1fr 1fr; }
   .vs { grid-template-columns: 1fr; }
