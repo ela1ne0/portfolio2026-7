@@ -1,7 +1,7 @@
 const LINES = [
   { 
     text: 'Hire me?', 
-    sub: 'looking for summer 2027 opportunities',
+    sub: 'looking for summer 2027 opportunities and contract work',
     link: null
   },
   { 
