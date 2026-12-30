@@ -518,6 +518,158 @@ body {
     pointer-events: auto;
   }
 }
+
+/* ── IBM case study (Dec 2026 rewrite): cleaner reading column + interactive figures ──
+   Body copy stays under ~62ch at 150% line height; figures run the full column width. */
+.cs-container { max-width: 720px; }
+.cs-hero { margin-bottom: 28px; }
+.cs-title { font-size: 46px; text-wrap: balance; max-width: 15ch; }
+.cs-desc { font-size: 15px; line-height: 1.6; max-width: 56ch; color: rgba(255,255,255,0.78); }
+.cs-tags { margin-bottom: 0; }
+.cs-ticket { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 72px; }
+.cs-ticket__value { font-size: 11.5px; line-height: 1.45; }
+
+.cs-section { padding-bottom: 96px; }
+.cs-section__label { color: rgba(255,255,255,0.45); }
+.cs-section__title { font-size: 28px; line-height: 1.2; margin-bottom: 18px; text-wrap: balance; }
+.cs-section__title--big { font-size: 44px; font-weight: 400; line-height: 1.08; }
+.cs-section p, .cs-list li { font-size: 15px; line-height: 1.5; max-width: 62ch; color: rgba(255,255,255,0.8); }
+.cs-section p { margin-bottom: 14px; }
+.cs-section strong { color: #fff; font-weight: 700; }
+.cs-list { list-style: none; display: grid; gap: 10px; margin: 0 0 14px; }
+.cs-list li { position: relative; padding-left: 18px; }
+.cs-list li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.7); }
+.cs-note { font-size: 12px !important; color: rgba(255,255,255,0.55) !important; margin-top: 20px; }
+
+.cs-figure { margin: 32px 0 36px; }
+.cs-figure figcaption { margin-top: 12px; font-size: 11.5px; line-height: 1.5; color: rgba(255,255,255,0.55); font-family: var(--font-mono); }
+
+.cs-decision { margin-top: 44px; }
+.cs-decision:first-of-type { margin-top: 8px; }
+.cs-decision__title { display: flex; align-items: baseline; gap: 12px; font-family: var(--font-display); font-weight: 400; font-size: 20px; line-height: 1.3; color: #fff; margin-bottom: 12px; }
+.cs-decision__title span { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid rgba(255,255,255,0.7); border-radius: 50%; font-family: var(--font-mono); font-size: 11px; transform: translateY(-2px); }
+
+.cs-reflect { padding: 20px 0; border-top: 1px solid rgba(255,255,255,0.18); }
+.cs-reflect h3 { font-family: var(--font-display); font-weight: 400; font-size: 20px; color: #fff; margin-bottom: 8px; }
+
+/* buttons inside figures share one look */
+.cs-figure button { font: inherit; font-family: var(--font-mono); cursor: none; }
+.cs-figure button:focus-visible, .vs__card--skill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ── 1 · the Bob terminal ── */
+.term { background: #0f2f86; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,0.14); font-family: var(--font-mono); }
+.term__bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.term__dots { display: flex; gap: 6px; }
+.term__dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.28); }
+.term__title { font-size: 11px; letter-spacing: 0.06em; color: rgba(255,255,255,0.7); }
+.term__tabs { margin-left: auto; display: flex; gap: 4px; }
+.term__tab { font-size: 11px; color: rgba(255,255,255,0.65); background: none; border: 1px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 4px 11px; transition: background .2s, color .2s, border-color .2s; }
+.term__tab:hover { color: #fff; border-color: rgba(255,255,255,0.6); }
+.term__tab[aria-selected="true"] { background: #fff; color: #0f2f86; border-color: #fff; }
+.term__body { padding: 18px 18px 8px; min-height: 360px; font-size: 12.5px; line-height: 1.6; color: rgba(255,255,255,0.88); white-space: pre-wrap; overflow-x: auto; }
+.term__line { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+.term__line + .term__line { margin-top: 3px; }
+.term__mark { color: rgba(255,255,255,0.5); }
+.term__line--prompt { color: #fff; margin-bottom: 8px; }
+.term__line--prompt .term__mark { color: #fff; }
+.term__line--dim { color: rgba(255,255,255,0.5); }
+.term__line--ok .term__mark { color: #fff; }
+.term__line--bad { color: rgba(255,255,255,0.72); }
+.term__line--bad .term__mark { color: #ff9aa8; }
+.term__line--fix { color: #fff; font-weight: 700; }
+.term__line--quote { color: rgba(255,255,255,0.7); font-style: italic; }
+.term__line--done { margin-top: 10px !important; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.2); color: #fff; }
+.term__sec { font-size: 10.5px; color: rgba(255,255,255,0.5); white-space: nowrap; }
+.term__caret { display: inline-block; width: 7px; height: 1.1em; background: #fff; vertical-align: -0.2em; margin-left: 2px; animation: term-blink 1s steps(1) infinite; }
+@keyframes term-blink { 50% { opacity: 0; } }
+.term__foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 10.5px; color: rgba(255,255,255,0.55); }
+.term__replay { background: none; border: 0; color: rgba(255,255,255,0.7); font-size: 10.5px; padding: 2px 0; }
+.term__replay:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── 2 · four names for one server ── */
+.names { background: #fff; border-radius: 10px; padding: 40px 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 28px; align-items: center; }
+.names__n { font-family: var(--font-mono); font-size: clamp(20px, 3.1vw, 30px); line-height: 1.15; color: var(--ink); white-space: nowrap; }
+.names__n--b { grid-column: 1; }
+.names__n--d { grid-column: 2; grid-row: 1 / span 3; white-space: normal; color: var(--blue); }
+
+/* ── 3 · a doc vs a skill ── */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.vs__card { background: #fff; border-radius: 10px; padding: 18px; color: var(--ink); display: flex; flex-direction: column; gap: 14px; outline: none; }
+.vs__label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(26,82,212,0.6); }
+.vs__note { font-size: 12px !important; line-height: 1.5 !important; color: rgba(26,39,68,0.7) !important; margin: auto 0 0 !important; }
+.doc { border: 1px solid rgba(26,82,212,0.2); border-radius: 6px; padding: 0 12px 12px; }
+.doc__tab { display: flex; justify-content: space-between; font-size: 10.5px; color: rgba(26,39,68,0.6); padding: 8px 0; border-bottom: 1px solid rgba(26,82,212,0.12); margin-bottom: 10px; }
+.doc__x { color: rgba(26,39,68,0.45); }
+.doc__h { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.doc__line { font-size: 11.5px; margin-bottom: 10px; color: rgba(26,39,68,0.8); }
+.doc__bar { height: 6px; border-radius: 3px; background: rgba(26,82,212,0.1); margin-top: 7px; }
+.doc__bar--s { width: 62%; }
+.code { border: 1px solid rgba(26,82,212,0.2); border-radius: 6px; padding: 14px 12px; min-height: 118px; display: flex; flex-direction: column; justify-content: center; gap: 12px; font-family: var(--font-mono); }
+.code__ln { font-size: 13px; }
+.code__k { color: rgba(26,39,68,0.5); }
+.code__name { color: var(--ink); background: linear-gradient(transparent 62%, rgba(200,0,30,0.18) 62%); transition: background .3s; }
+.code__name.is-fixed { color: var(--blue); font-weight: 700; background: linear-gradient(transparent 62%, rgba(26,82,212,0.16) 62%); }
+.code__chip { align-self: flex-start; font-size: 10.5px; color: var(--blue); border: 1px solid rgba(26,82,212,0.35); border-radius: 999px; padding: 3px 9px; opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; }
+.code__chip.is-on { opacity: 1; transform: none; }
+
+/* ── 4 · one mode, skills on demand ── */
+.modes { background: #fff; border-radius: 10px; padding: 22px; color: var(--ink); display: grid; gap: 22px; }
+.modes__tasks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.modes__ask { font-size: 11px; color: rgba(26,39,68,0.6); margin-right: 4px; }
+.modes__task { font-size: 11.5px; color: var(--blue); background: none; border: 1px solid rgba(26,82,212,0.35); border-radius: 999px; padding: 5px 12px; transition: background .2s, color .2s; }
+.modes__task:hover { border-color: var(--blue); }
+.modes__task[aria-pressed="true"] { background: var(--blue); color: #fff; border-color: var(--blue); }
+.modes__map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.modes__core { grid-column: 1 / -1; text-align: center; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #fff; background: var(--blue); border-radius: 8px; padding: 12px; position: relative; }
+.modes__skill { position: relative; text-align: center; font-family: var(--font-mono); font-size: 11px; line-height: 1.35; color: rgba(26,39,68,0.45); border: 1px dashed rgba(26,82,212,0.3); border-radius: 8px; padding: 12px 6px; transition: color .25s, border-color .25s, background .25s; }
+.modes__skill::before { content: ""; position: absolute; left: 50%; top: -11px; height: 10px; border-left: 1px dashed rgba(26,82,212,0.3); }
+.modes__skill.is-on { color: var(--blue); font-weight: 700; border: 1.5px solid var(--blue); background: rgba(26,82,212,0.07); }
+.modes__skill.is-on::before { border-left: 1.5px solid var(--blue); }
+.modes__meter { display: flex; align-items: center; gap: 12px; font-size: 11px; color: rgba(26,39,68,0.7); }
+.modes__meter-label { flex: none; min-width: 23ch; font-family: var(--font-mono); }
+.modes__meter-track { flex: 1; height: 6px; border-radius: 3px; background: rgba(26,82,212,0.1); overflow: hidden; }
+.modes__meter-track i { display: block; height: 100%; width: 12%; background: var(--blue); border-radius: inherit; transition: width .35s ease; }
+
+/* ── 5 · nine sections + before / after ── */
+.nine { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; overflow: hidden; margin: 22px 0 8px; }
+.nine li { background: var(--blue); padding: 12px 14px; font-family: var(--font-mono); font-size: 12px; color: #fff; display: flex; gap: 10px; }
+.nine li span { color: rgba(255,255,255,0.5); }
+.ba { background: #fff; border-radius: 10px; padding: 20px 22px 22px; color: var(--ink); }
+.ba__toggle { display: inline-flex; border: 1px solid rgba(26,82,212,0.35); border-radius: 999px; padding: 2px; margin-bottom: 16px; }
+.ba__btn { font-size: 11.5px; color: var(--blue); background: none; border: 0; border-radius: 999px; padding: 5px 14px; transition: background .2s, color .2s; }
+.ba__btn[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.ba__spec { display: grid; }
+.ba__row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 32px; gap: 14px; align-items: baseline; padding: 12px 0; border-top: 1px solid rgba(26,82,212,0.12); }
+.ba__row dt { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(26,39,68,0.55); }
+.ba__row dd { font-size: 13px; line-height: 1.5; font-family: var(--font-mono); }
+.ba__v { font-family: var(--font-mono); }
+.ba__v--after { display: none; color: var(--blue); }
+.ba__v--before { color: rgba(26,39,68,0.75); }
+.ba__sec { font-family: var(--font-mono); font-size: 10.5px; color: var(--blue); text-align: right; opacity: 0; transition: opacity .25s; }
+.ba[data-state="after"] .ba__v--after { display: inline; }
+.ba[data-state="after"] .ba__v--before { display: none; }
+.ba[data-state="after"] .ba__sec { opacity: 1; }
+
+@media (max-width: 900px) {
+  .cs-container { padding: 76px 22px 0; }
+  .cs-title { font-size: 36px; }
+  .cs-section__title--big { font-size: 34px; }
+  .cs-ticket { grid-template-columns: 1fr 1fr; }
+  .vs { grid-template-columns: 1fr; }
+  .names { grid-template-columns: 1fr; padding: 28px 22px; }
+  .names__n--d { grid-column: 1; grid-row: auto; }
+  .modes__map { grid-template-columns: 1fr 1fr; }
+  .nine { grid-template-columns: 1fr 1fr; }
+  .ba__row { grid-template-columns: 1fr; gap: 4px; }
+  .ba__sec { text-align: left; }
+  .term__bar { flex-wrap: wrap; }
+  .term__line { grid-template-columns: 16px minmax(0, 1fr); }
+  .term__sec { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .term__caret { animation: none; }
+  .code__name, .code__chip, .modes__skill, .modes__meter-track i, .ba__sec { transition: none; }
+}
 </style>
 </head>
 <body>
@@ -579,20 +731,23 @@ body {
     <div class="cs-track-nav__rail">
       <div class="cs-track-nav__line" aria-hidden="true"></div>
       <div class="cs-track-nav__fill" id="cs-track-fill" aria-hidden="true"></div>
-      <div class="cs-track-nav__stop" data-target="context">
-        <a href="#context"><span class="cs-track-nav__dot"></span><span class="cs-track-nav__label">context</span></a>
+      <div class="cs-track-nav__stop" data-target="showcase">
+        <a href="#showcase"><span class="cs-track-nav__dot"></span><span class="cs-track-nav__label">the work</span></a>
       </div>
       <div class="cs-track-nav__stop" data-target="problem">
         <a href="#problem"><span class="cs-track-nav__dot"></span><span class="cs-track-nav__label">problem</span></a>
       </div>
+      <div class="cs-track-nav__stop" data-target="decisions">
+        <a href="#decisions"><span class="cs-track-nav__dot"></span><span class="cs-track-nav__label">decisions</span></a>
+      </div>
       <div class="cs-track-nav__stop" data-target="process">
         <a href="#process"><span class="cs-track-nav__dot"></span><span class="cs-track-nav__label">process</span></a>
       </div>
-      <div class="cs-track-nav__stop" data-target="solution">
-        <a href="#solution"><span class="cs-track-nav__dot"></span><span class="cs-track-nav__label">solution</span></a>
-      </div>
       <div class="cs-track-nav__stop" data-target="outcome">
         <a href="#outcome"><span class="cs-track-nav__dot"></span><span class="cs-track-nav__label">outcome</span></a>
+      </div>
+      <div class="cs-track-nav__stop" data-target="reflections">
+        <a href="#reflections"><span class="cs-track-nav__dot"></span><span class="cs-track-nav__label">reflections</span></a>
       </div>
     </div>
   </nav>
@@ -602,6 +757,16 @@ body {
 
       <a href="/index.html#work" class="cs-back">← back to work</a>
 
+      <header class="cs-hero">
+        <h1 class="cs-title">Making development easier for IBM&nbsp;Z developers</h1>
+        <p class="cs-desc">I wrote the first design guideline for AI agent tools at IBM Z DevX. Then I turned it into a skill, so developers get the guideline whether or not they ever read it.</p>
+        <div class="cs-tags">
+          <span class="cs-tag">2026</span>
+          <span class="cs-tag">AI tooling</span>
+          <span class="cs-tag">Design systems</span>
+        </div>
+      </header>
+
       <!-- ticket-style project meta -->
       <div class="cs-ticket">
         <div class="cs-ticket__row">
@@ -610,71 +775,218 @@ body {
         </div>
         <div class="cs-ticket__row">
           <span class="cs-ticket__label">timeline</span>
-          <span class="cs-ticket__value">May – August 2026 (3 months)</span>
-        </div>
-        <div class="cs-ticket__row">
-          <span class="cs-ticket__label">tools</span>
-          <span class="cs-ticket__value">Mural, Box, Microsoft Copilot, IBM Bob, Git/GitHub</span>
+          <span class="cs-ticket__value">May – Aug 2026</span>
         </div>
         <div class="cs-ticket__row">
           <span class="cs-ticket__label">team</span>
-          <span class="cs-ticket__value">Solo authorship, with review from lead architects and design peers</span>
+          <span class="cs-ticket__value">Just me, reviewed by lead architects and design peers</span>
+        </div>
+        <div class="cs-ticket__row">
+          <span class="cs-ticket__label">tools</span>
+          <span class="cs-ticket__value">IBM Bob, Copilot, Mural, Box, GitHub</span>
         </div>
       </div>
 
-      <h1 class="cs-title">IBM Z DevX — MCP Design Guidelines</h1>
-      <p class="cs-desc">IBM's Z DevOps ecosystem — Zowe, the RSE API, IBM's internal coding assistant "Bob," Copilot integrations — had no shared standard for how AI agent tools should be named, described, or parameterized. I was individually tasked with defining that standard from the ground up: researching how leading AI companies structure tool design, then converting the result into guidelines the whole org could actually use.</p>
-      <div class="cs-tags">
-        <span class="cs-tag">2026</span>
-        <span class="cs-tag">Design Systems</span>
-        <span class="cs-tag">AI Tooling</span>
-        <span class="cs-tag">Documentation</span>
-      </div>
+      <!-- ── 01 · showcase ── -->
+      <section id="showcase" class="cs-section">
+        <div class="cs-section__label">the work</div>
+        <h2 class="cs-section__title">The guideline, as a skill</h2>
+        <p>Developers don’t have to open a doc to follow my guideline. They ask Bob for a tool, and the skill applies the guideline for them.</p>
 
-      <section id="context" class="cs-section">
-        <div class="cs-section__label">01 — context</div>
-        <h2 class="cs-section__title">Built by whoever got there first</h2>
-        <p>Z DevX builds developer tooling for IBM's Z (mainframe) ecosystem, including AI coding assistants that plug into tools like Zowe and the RSE API. As more of these tools shipped, there was no shared design standard behind them — each was named, described, and parameterized differently, by whoever built it. That inconsistency showed up as real confusion among developers, architects, and designers, stalled work, and inefficient token usage as AI agents struggled to parse ambiguous tool signals.</p>
+        <figure class="cs-figure">
+          <div class="term" id="term" data-mode="build">
+            <div class="term__bar">
+              <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="term__title">IBM Bob</span>
+              <div class="term__tabs" role="tablist" aria-label="Skill demo">
+                <button class="term__tab" role="tab" aria-selected="true" data-mode="build" type="button">build a tool</button>
+                <button class="term__tab" role="tab" aria-selected="false" data-mode="review" type="button">review a tool</button>
+              </div>
+            </div>
+            <div class="term__body" id="term-body" aria-live="polite"></div>
+            <div class="term__foot">
+              <span class="term__status" id="term-status">ready</span>
+              <button class="term__replay" id="term-replay" type="button">replay ↻</button>
+            </div>
+          </div>
+          <figcaption>A recreation using an example from the guideline. The real skill runs inside IBM&nbsp;Bob.</figcaption>
+        </figure>
       </section>
 
+      <!-- ── 02 · problem ── -->
       <section id="problem" class="cs-section">
-        <div class="cs-section__label">02 — problem</div>
-        <h2 class="cs-section__title">Ambiguous signals, by default</h2>
-        <p>Without shared conventions, tool naming, descriptions, and parameter design were left to individual judgment — which meant AI agents calling these tools (IBM's Bob, Copilot integrations) had inconsistent, sometimes ambiguous signals to work from. Every new tool made the inconsistency worse, and there was no reference to point new tool authors to.</p>
+        <div class="cs-section__label">the problem</div>
+        <h2 class="cs-section__title cs-section__title--big">Same job.<br>Different names.</h2>
+        <p>Z DevX builds developer tools for IBM Z, IBM’s mainframe platform. More and more of that work runs through AI agents like IBM Bob and Copilot, which act through MCP tools hooked up to Zowe and the RSE API.</p>
+        <p>There was no standard for how those tools should be designed. Each one was named, described and set up differently, depending on who built it.</p>
+
+        <figure class="cs-figure">
+          <div class="names" aria-label="Four names for the same Zowe server">
+            <code class="names__n names__n--a">zowe tools</code>
+            <code class="names__n names__n--b">ZoweTools</code>
+            <code class="names__n names__n--c">zowe-tools</code>
+            <code class="names__n names__n--d">zowe-open-<br>editor-tool-…</code>
+          </div>
+          <figcaption>Four names for one Zowe server, from the guideline’s examples.</figcaption>
+        </figure>
+
+        <p>That hurt in two places:</p>
+        <ul class="cs-list">
+          <li><strong>For the agents:</strong> vague names and descriptions meant they sometimes picked the wrong tool, and they burned tokens trying to work out the right one.</li>
+          <li><strong>For the people:</strong> developers, architects and designers had nothing to point new tool authors to, so every new tool added to the mess.</li>
+        </ul>
       </section>
 
+      <!-- ── 03 · key decisions ── -->
+      <section id="decisions" class="cs-section">
+        <div class="cs-section__label">key decisions</div>
+        <h2 class="cs-section__title">Three calls that shaped it</h2>
+
+        <div class="cs-decision">
+          <h3 class="cs-decision__title"><span>1</span>A guideline only works if people use it</h3>
+          <p>I was asked to write a guideline. But a guideline can be really detailed and specific, and at the end of the day a developer can still read it and decide not to follow it. When nothing holds people to a standard, you get four names for the same Zowe server.</p>
+          <p>So I pitched something nobody asked for: turning the guideline into a skill. Instead of living in a doc, the rules live where developers already work. When someone builds a tool with Bob, the skill follows the guideline for them. When they review an old tool, it checks the tool against the guideline.</p>
+          <p>I pitched it to my mentor, Jin Leem, who was receptive and thought it was a good idea. That pitch is the reason the guideline gets used, not just read.</p>
+
+          <figure class="cs-figure">
+            <div class="vs">
+              <div class="vs__card vs__card--doc">
+                <div class="vs__label">a doc</div>
+                <div class="doc">
+                  <div class="doc__tab">MCP developer guidelines <span class="doc__x" aria-hidden="true">×</span></div>
+                  <div class="doc__h">2) MCP tool names</div>
+                  <div class="doc__line">Use verb_noun, in snake_case.</div>
+                  <div class="doc__bar"></div><div class="doc__bar doc__bar--s"></div><div class="doc__bar"></div><div class="doc__bar doc__bar--s"></div>
+                </div>
+                <p class="vs__note">Detailed, and easy to close without reading.</p>
+              </div>
+              <div class="vs__card vs__card--skill" id="vs-skill" tabindex="0" aria-label="The same rule applied by the skill. Hover or focus to play.">
+                <div class="vs__label">a skill</div>
+                <div class="code">
+                  <div class="code__ln"><span class="code__k">tool</span> <span class="code__name" id="vs-name">datasets</span></div>
+                  <div class="code__chip" id="vs-chip">§ 2 tool names applied</div>
+                </div>
+                <p class="vs__note">The same rule, applied while the tool is written.</p>
+              </div>
+            </div>
+            <figcaption>Hover the skill side to watch the rule apply.</figcaption>
+          </figure>
+        </div>
+
+        <div class="cs-decision">
+          <h3 class="cs-decision__title"><span>2</span>Don’t hand the agent every tool at once</h3>
+          <p>Naming rules alone wouldn’t stop agents from getting overwhelmed. So the guideline says to keep modes to a minimum, ideally one default mode, and to add capabilities through skills and slash commands instead. Skills load only the instructions a task needs, which keeps the agent’s context small.</p>
+
+          <figure class="cs-figure">
+            <div class="modes" id="modes">
+              <div class="modes__tasks" role="group" aria-label="Pick a task">
+                <span class="modes__ask">a developer asks to…</span>
+                <button type="button" class="modes__task" data-skill="datasets">list a dataset’s members</button>
+                <button type="button" class="modes__task" data-skill="jobs">submit a job</button>
+                <button type="button" class="modes__task" data-skill="guide">check a new tool</button>
+              </div>
+              <div class="modes__map">
+                <div class="modes__core">one default mode</div>
+                <div class="modes__skill" data-skill="datasets">datasets skill</div>
+                <div class="modes__skill" data-skill="jobs">jobs skill</div>
+                <div class="modes__skill" data-skill="editor">editor skill</div>
+                <div class="modes__skill" data-skill="guide">MCP guidelines skill</div>
+              </div>
+              <div class="modes__meter">
+                <span class="modes__meter-label" id="modes-label">context loaded: just the mode</span>
+                <span class="modes__meter-track"><i id="modes-fill"></i></span>
+              </div>
+            </div>
+            <figcaption>Pick a task: only its skill loads, and the rest stay out of the agent’s context. Skill names are illustrative.</figcaption>
+          </figure>
+        </div>
+
+        <div class="cs-decision">
+          <h3 class="cs-decision__title"><span>3</span>Test it with the people who’ll live with it</h3>
+          <p>I reviewed drafts with lead architects and design peers. They pushed on the vague parts, like how much context a tool should return, accessibility and localization, until each rule was concrete enough for any team to reuse.</p>
+        </div>
+      </section>
+
+      <!-- ── 04 · process ── -->
       <section id="process" class="cs-section">
-        <div class="cs-section__label">03 — process</div>
-        <h2 class="cs-section__title">Three decisions, one standard</h2>
-        <p>I ran a gap analysis comparing Z DevX's existing tools against published best practices from leading AI companies, then wrote a full guideline covering naming, tool descriptions, parameters, context and token management, modes, tool grouping, security, and localization — the first standard of its kind for the team.</p>
-        <p><strong>Decision 1 — an information architecture, not just a style guide.</strong> Beyond naming conventions, I designed an IA that organizes tools into modes and skills, so an AI agent isn't handed every tool at once — reducing decision-making complexity and preventing redundant, overlapping tool options from overwhelming the model.</p>
-        <p><strong>Decision 2 — converting the guideline into something enforceable.</strong> A written guideline that lives in a doc gets skimmed once and forgotten. I condensed it into a company-wide skill library — a SKILL.md — so the standard is something tools can actually be checked against, not just read.</p>
-        <p><strong>Decision 3 — iterating with the people who'd actually use it.</strong> Partnered with lead architects and design peers to pressure-test the standard, translating ambiguous requirements around context size, accessibility, and localization into something concrete enough for cross-team reuse.</p>
+        <div class="cs-section__label">process</div>
+        <h2 class="cs-section__title">Research first, then nine sections</h2>
+        <p>I started with a gap analysis. I compared Z DevX’s existing tools against published best practices from leading AI companies, and wrote down every place our tools fell short.</p>
+        <p>Those gaps became the guideline. It covers nine areas, and each one has a good and a bad example so the rule is easy to apply:</p>
+
+        <ol class="nine">
+          <li><span>01</span>server names</li>
+          <li><span>02</span>tool names</li>
+          <li><span>03</span>tool descriptions</li>
+          <li><span>04</span>parameters</li>
+          <li><span>05</span>context and tokens</li>
+          <li><span>06</span>modes</li>
+          <li><span>07</span>tool grouping</li>
+          <li><span>08</span>security</li>
+          <li><span>09</span>localization</li>
+        </ol>
+
+        <figure class="cs-figure">
+          <div class="ba" id="ba" data-state="before">
+            <div class="ba__toggle" role="group" aria-label="Show the tool before or after the guideline">
+              <button type="button" class="ba__btn" data-state="before" aria-pressed="true">before</button>
+              <button type="button" class="ba__btn" data-state="after" aria-pressed="false">after</button>
+            </div>
+            <dl class="ba__spec">
+              <div class="ba__row">
+                <dt>name</dt>
+                <dd><code class="ba__v ba__v--before">datasets</code><code class="ba__v ba__v--after">list_dataset_members</code></dd>
+                <span class="ba__sec">§ 2</span>
+              </div>
+              <div class="ba__row">
+                <dt>description</dt>
+                <dd><span class="ba__v ba__v--before">“Gets datasets.”</span><span class="ba__v ba__v--after">“Lists the members of a partitioned dataset. Use this tool when the user wants to see what’s inside a PDS. Avoid it for sequential datasets, which have no members. Returns member names as JSON.”</span></dd>
+                <span class="ba__sec">§ 3</span>
+              </div>
+              <div class="ba__row">
+                <dt>parameter</dt>
+                <dd><code class="ba__v ba__v--before">ds</code><code class="ba__v ba__v--after">dataset_name · string · required</code></dd>
+                <span class="ba__sec">§ 4</span>
+              </div>
+            </dl>
+          </div>
+          <figcaption>One tool, before and after the guideline. Each change is tagged with the section it comes from.</figcaption>
+        </figure>
       </section>
 
-      <section id="solution" class="cs-section">
-        <div class="cs-section__label">04 — solution</div>
-        <h2 class="cs-section__title">Nine sections, one shared standard</h2>
-        <p>The end result: a 9-section MCP design guideline (naming → descriptions → parameters → context/token management → modes → tool grouping → security → localization) and the SKILL.md it's built into, now the reference for how AI agent tools get designed across Z DevX.</p>
-      </section>
-
+      <!-- ── 05 · outcome ── -->
       <section id="outcome" class="cs-section">
-        <div class="cs-section__label">05 — outcome</div>
-        <h2 class="cs-section__title">What moved</h2>
-        <p>Adoption drove two measurable shifts: a 30% increase in the team's AI tool usage, and a 50% improvement in token efficiency from the guideline's context-management standards. The guideline was adopted as Z DevX's standard for new MCP tools going forward — and the Bob team has since started building their own tools against it, extending adoption beyond the group that originally commissioned the standard.</p>
+        <div class="cs-section__label">outcome</div>
+        <h2 class="cs-section__title">What changed</h2>
+        <p>The guideline became Z DevX’s standard for new MCP tools. The Bob team has since started building their own tools against it, which spread it beyond the group that first asked for it.</p>
         <div class="cs-stats">
           <div class="cs-stat">
             <div class="cs-stat__num">30%</div>
-            <div class="cs-stat__label">increase in AI tool usage</div>
+            <div class="cs-stat__label">increase in the team’s AI tool usage</div>
           </div>
           <div class="cs-stat">
             <div class="cs-stat__num">50%</div>
-            <div class="cs-stat__label">improvement in token efficiency</div>
+            <div class="cs-stat__label">better token efficiency, from the context rules</div>
           </div>
           <div class="cs-stat">
             <div class="cs-stat__num">9</div>
-            <div class="cs-stat__label">guideline sections (naming through localization)</div>
+            <div class="cs-stat__label">guideline sections, naming to localization</div>
           </div>
+        </div>
+        <p class="cs-note">Usage was measured by comparing the tokens used before and after the skill was implemented.</p>
+      </section>
+
+      <!-- ── 06 · reflections ── -->
+      <section id="reflections" class="cs-section">
+        <div class="cs-section__label">reflections</div>
+        <h2 class="cs-section__title">What I’m taking with me</h2>
+        <div class="cs-reflect">
+          <h3>You have more freedom than you think</h3>
+          <p>This was my first corporate internship, and I assumed I’d stick to the brief I was given. When I pitched the skill to my mentor and got a yes right away, I realized the project was mine to shape. I’ll keep taking chances on new ideas, even when nobody asked for them.</p>
+        </div>
+        <div class="cs-reflect">
+          <h3>Think about where the work will live</h3>
+          <p>A detailed guideline still depends on someone choosing to open it. Putting the rules inside the tool developers already use did more than any extra page of detail could have.</p>
         </div>
       </section>
 
@@ -697,7 +1009,7 @@ body {
   const ring = document.getElementById('cur-ring');
   let mx=-100,my=-100,rx=-100,ry=-100;
   document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; });
-  document.querySelectorAll('a, .cs-tag')
+  document.querySelectorAll('a, .cs-tag, button, .vs__card--skill')
     .forEach(el => {
       el.addEventListener('mouseenter', () => ring.classList.add('show'));
       el.addEventListener('mouseleave', () => ring.classList.remove('show'));
@@ -742,6 +1054,132 @@ body {
       }
     );
     sections.forEach((sec) => observer.observe(sec));
+  })();
+</script>
+
+<script>
+  // ── interactive figures for the IBM case study ──
+  (function () {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scrollEl = document.getElementById('cs-scroll');
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    /* 1 · the Bob terminal: a recreation of the skill building a new tool and reviewing an old one.
+       Each line: [kind, mark, text, guideline section]. The prompt line types out; the rest print in. */
+    const SCRIPTS = {
+      build: [
+        ['prompt', '›', 'build me a tool that lists the members of a dataset'],
+        ['dim', '', 'using skill: MCP guidelines'],
+        ['ok', '✓', 'name         list_dataset_members', '§ 2 verb_noun, snake_case'],
+        ['ok', '✓', 'description  4 sentences: what, when, when not, output', '§ 3'],
+        ['quote', '', '“Lists the members of a partitioned dataset. Use this tool when the user wants to see what’s inside a PDS. Avoid it for sequential datasets, which have no members. Returns member names as JSON.”'],
+        ['ok', '✓', 'parameter    dataset_name · string · required', '§ 4'],
+        ['ok', '✓', 'parameter    max_results · integer · optional, default 10, 1–100', '§ 4'],
+        ['ok', '✓', 'output       structured JSON, no raw logs', '§ 5'],
+        ['done', '', 'tool created · follows the guideline'],
+      ],
+      review: [
+        ['prompt', '›', 'review the ZoweTools server'],
+        ['dim', '', 'using skill: MCP guidelines'],
+        ['dim', '', 'server  ZoweTools'],
+        ['bad', '✕', 'server names are lowercase and hyphen-separated', '§ 1'],
+        ['fix', '→', 'zowe-tools'],
+        ['dim', '', 'tool  datasets'],
+        ['bad', '✕', 'a noun with no verb', '§ 2'],
+        ['fix', '→', 'list_dataset_members'],
+        ['bad', '✕', 'one-line description, no “use when” or “avoid when”', '§ 3'],
+        ['dim', '', 'parameter  ds'],
+        ['bad', '✕', 'shorthand name, no type', '§ 4'],
+        ['fix', '→', 'dataset_name · string · required'],
+        ['done', '', '4 fixes suggested'],
+      ],
+    };
+    const term = document.getElementById('term');
+    if (term) {
+      const body = document.getElementById('term-body');
+      const status = document.getElementById('term-status');
+      const tabs = Array.from(term.querySelectorAll('.term__tab'));
+      let run = 0, mode = 'build', started = false;
+      const line = ([kind, mark, text, sec]) => {
+        const el = document.createElement('div');
+        el.className = 'term__line term__line--' + kind;
+        el.innerHTML = `<span class="term__mark">${mark}</span><span class="term__text">${esc(text)}</span>` + (sec ? `<span class="term__sec">${esc(sec)}</span>` : '<span></span>');
+        return el;
+      };
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      async function play(m) {
+        const id = ++run; mode = m; body.innerHTML = '';
+        tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.mode === m)));
+        const lines = SCRIPTS[m];
+        if (reduce) { lines.forEach(l => body.appendChild(line(l))); status.textContent = 'done'; return; }
+        status.textContent = 'running…';
+        for (const [i, l] of lines.entries()) {
+          if (id !== run) return;
+          const el = line(l); body.appendChild(el);
+          if (i === 0) {                                   // type the request out
+            const t = el.querySelector('.term__text'), full = l[2]; t.textContent = '';
+            const caret = document.createElement('span'); caret.className = 'term__caret'; t.after(caret);
+            for (let k = 1; k <= full.length; k++) { if (id !== run) return; t.textContent = full.slice(0, k); await wait(22); }
+            await wait(350); caret.remove();
+          } else await wait(l[0] === 'dim' ? 260 : l[0] === 'quote' ? 520 : 420);
+        }
+        if (id === run) status.textContent = 'done';
+      }
+      tabs.forEach(t => t.addEventListener('click', () => { started = true; play(t.dataset.mode); }));
+      document.getElementById('term-replay').addEventListener('click', () => { started = true; play(mode); });
+      // start when it scrolls into view (the page scrolls inside .right-scroll, not the window)
+      const io = new IntersectionObserver(es => {
+        if (es[0].isIntersecting && !started) { started = true; play('build'); io.disconnect(); }
+      }, { root: scrollEl && getComputedStyle(scrollEl).overflowY === 'auto' ? scrollEl : null, threshold: 0.35 });
+      io.observe(term);
+    }
+
+    /* 2 · a doc vs a skill: hover, focus or tap the skill side and the rule applies */
+    const skill = document.getElementById('vs-skill');
+    if (skill) {
+      const name = document.getElementById('vs-name'), chip = document.getElementById('vs-chip');
+      let timer = 0;
+      const set = on => {
+        clearInterval(timer);
+        if (!on) { name.textContent = 'datasets'; name.classList.remove('is-fixed'); chip.classList.remove('is-on'); return; }
+        if (reduce) { name.textContent = 'list_dataset_members'; name.classList.add('is-fixed'); chip.classList.add('is-on'); return; }
+        // backspace the old name, then type the guideline's
+        let s = name.textContent, target = 'list_dataset_members', phase = 'erase';
+        timer = setInterval(() => {
+          if (phase === 'erase') { s = s.slice(0, -1); if (!s) phase = 'type'; }
+          else { s = target.slice(0, s.length + 1); if (s === target) { clearInterval(timer); name.classList.add('is-fixed'); chip.classList.add('is-on'); } }
+          name.textContent = s || '\u200b';
+        }, 45);
+      };
+      skill.addEventListener('mouseenter', () => set(true));
+      skill.addEventListener('mouseleave', () => set(false));
+      skill.addEventListener('focus', () => set(true));
+      skill.addEventListener('blur', () => set(false));
+      skill.addEventListener('click', () => set(!name.classList.contains('is-fixed')));
+    }
+
+    /* 3 · one mode, skills on demand */
+    const modes = document.getElementById('modes');
+    if (modes) {
+      const tasks = Array.from(modes.querySelectorAll('.modes__task'));
+      const skills = Array.from(modes.querySelectorAll('.modes__skill'));
+      const label = document.getElementById('modes-label'), fill = document.getElementById('modes-fill');
+      tasks.forEach(t => t.setAttribute('aria-pressed', 'false'));
+      tasks.forEach(t => t.addEventListener('click', () => {
+        const on = t.getAttribute('aria-pressed') !== 'true';
+        tasks.forEach(x => x.setAttribute('aria-pressed', String(on && x === t)));
+        skills.forEach(s => s.classList.toggle('is-on', on && s.dataset.skill === t.dataset.skill));
+        label.textContent = on ? 'context loaded: mode + 1 skill' : 'context loaded: just the mode';
+        fill.style.width = on ? '30%' : '12%';
+      }));
+    }
+
+    /* 4 · before / after */
+    const ba = document.getElementById('ba');
+    if (ba) ba.querySelectorAll('.ba__btn').forEach(b => b.addEventListener('click', () => {
+      ba.dataset.state = b.dataset.state;
+      ba.querySelectorAll('.ba__btn').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    }));
   })();
 </script>
 
