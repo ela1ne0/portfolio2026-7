@@ -90,3 +90,11 @@
   .layer-snow::before,
   .layer-snow::after { animation: none; }
 }
+
+/* ── spring: from Mar 20 2027 /season.js adds html.no-snow and all of the above goes away ── */
+html.no-snow .sidebar-walk::before,
+html.no-snow .sidebar-walk::after,
+html.no-snow .layer-snow { display: none; }
+/* the sidebar city without its snow piles (season.js also swaps the src, for browsers
+   that don't support content on images) */
+html.no-snow img.city-block { content: url(/city-buildings-plain.png); }

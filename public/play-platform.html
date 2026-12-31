@@ -18,6 +18,7 @@
     display: grid; place-items: center; overflow: hidden;
   }
   /* the stage keeps the backdrop's 16:9 ratio so the 3D scene stays glued to the drawn station */
+  .pan { width: 100vw; height: 100vh; display: grid; place-items: center; }
   .stage { position: relative; width: min(100vw, calc(100vh * 1.7778)); aspect-ratio: 736 / 414; overflow: hidden; cursor: grab; touch-action: none; }
   .stage.dragging { cursor: grabbing; }
   .stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -205,10 +206,36 @@
     background: var(--blue); border: 2px solid #fff; border-bottom: 0; padding: 0.45cqw 1cqw; cursor: pointer;
   }
   .card-close:hover { background: #fff; color: var(--blue); }
+
+  /* ── phones held upright: the station is too wide to fit, so it's drawn bigger and you swipe
+     sideways to look around, while swiping up and down drives the train (like scrolling) ── */
+  @media (orientation: portrait) and (max-width: 700px) {
+    .pan { place-items: center start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .pan::-webkit-scrollbar { display: none; }
+    html, body { overscroll-behavior: none; }                    /* panning past an end must never swipe 'back' */
+    .stage { width: 175vw; touch-action: pan-x; }
+    .stage > .controls { position: fixed; top: 14px; }
+    .controls button { white-space: nowrap; padding: 4px 6px; letter-spacing: 0.1em; }
+    .stage > .hud { position: fixed; inset: auto 18px 22px 18px; font-size: 11px; line-height: 1.7; }
+    .stage > .hud .hud-gap { display: block; width: auto; height: 0; }
+    html.lb-lock .pan { overflow: hidden; }
+  }
+
+  /* small screens: the open frame is only a few hundred pixels wide, so its caption and close tab
+     keep a readable minimum size instead of scaling down with it */
+  @media (max-width: 900px), (max-height: 500px) {
+    .feature__year, .feature__name { font-size: max(1.75cqw, 10.5px); }
+    .feature__desc { font-size: max(1.5cqw, 10px); }
+    .feature .card-close { font-size: max(1.05cqw, 11px); padding: 5px 10px; }
+    .feature__still span { font-size: max(1.35cqw, 9px); }
+  }
+  /* touch screens have no pointer to follow */
+  @media (hover: none) { .cur-dot, .cur-ring, .cur-ripple { display: none !important; } }
 </style>
 </head>
 <body>
 
+<div class="pan" id="pan">   <!-- the scroller an upright phone pans sideways in; on bigger screens it just centres the stage -->
 <div class="stage" id="stage">
  <div class="scene">
  <div class="world" id="world">
@@ -272,7 +299,7 @@
     <button id="btn-xray" type="button" aria-pressed="false">x-ray</button>
     <button id="btn-time" type="button" title="change the time of day">time now</button>
   </div>
-  <div class="hud"><span id="hint">scroll or drag to bring the train in</span><span id="hint-doors" hidden><span class="hud-gap"></span>click a door to open or close it</span>
+  <div class="hud"><span id="hint">scroll or drag to bring the train in</span><span id="hint-doors" hidden><span class="hud-gap"></span><span id="hint-doors-text">click a door to open or close it</span></span>
     <span class="push" id="push" aria-hidden="true"><i></i></span></div>
   <div class="girl-bubble" id="girl-bubble" role="status" aria-live="polite">
     <p class="girl-bubble__main">wondering what i’m listening to?</p>
@@ -285,6 +312,7 @@
     <button class="card-close fade" id="card-close" type="button">close</button>
   </div>
   <div class="scrub" hidden><span>position</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Train position" /></div>
+</div>
 </div>
 
 <script>/**
@@ -1117,17 +1145,25 @@
   }
   stage.addEventListener('wheel', e => { e.preventDefault(); if (!lb.state) drive(e.deltaY); }, { passive: false });
   // a drag only starts once the pointer has moved a few pixels, so a click on a door doesn't nudge the train
-  let dragX = null, pressX = null, pressY = null;
+  let dragX = null, dragY = null, pressX = null, pressY = null;
+  const panMQ = matchMedia('(orientation: portrait) and (max-width: 700px)');   // phone held upright: see the CSS
   stage.addEventListener('pointerdown', e => { if (lb.state || e.target.closest('.controls, .scrub, .card, .veil, .girl-bubble, .feature.is-open')) return; pressX = e.clientX; pressY = e.clientY; stage.setPointerCapture(e.pointerId); });
   stage.addEventListener('pointermove', e => {
     if (pressX === null) return;
     if (dragX === null) {
       if (Math.hypot(e.clientX - pressX, e.clientY - pressY) < 6) return;
-      dragX = pressX; stage.classList.add('dragging');
+      dragX = pressX; dragY = pressY; stage.classList.add('dragging');
     }
-    drive((e.clientX - dragX) * VW / stage.clientWidth / 0.35); dragX = e.clientX;
+    // upright phone: sideways swipes pan the view (the browser handles those), so up and down drives the train
+    if (panMQ.matches && e.pointerType !== 'mouse') drive((dragY - e.clientY) * VW / stage.clientWidth / 0.35);
+    else drive((e.clientX - dragX) * VW / stage.clientWidth / 0.35);
+    dragX = e.clientX; dragY = e.clientY;
   });
-  const endDrag = () => { dragX = null; pressX = null; stage.classList.remove('dragging'); };
+  const endDrag = () => { dragX = dragY = null; pressX = null; stage.classList.remove('dragging'); };
+  // start an upright phone looking at the middle of the station: the pillar, the sign and the train
+  const pan = document.getElementById('pan');
+  const centreView = () => { if (panMQ.matches) pan.scrollLeft = stage.clientWidth * 0.3; };
+  centreView(); panMQ.addEventListener('change', () => setTimeout(centreView, 60));
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
   scrub.addEventListener('input', () => {    // debug scrubber: free positioning, but it still snaps near the platform
     departing = false; sDrive = null; respawnAt = 0; mode = 'approach';
@@ -1395,15 +1431,22 @@
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // in-out cubic
   const lerp = (a, b, t) => a + (b - a) * t;
 
+  // the part of the stage you can see: all of it, except on an upright phone, where it's wider than the screen
+  function viewBox() {
+    const W = stage.clientWidth;
+    if (!panMQ.matches) return { x0: 0, w: W, fit: 1 };
+    const x0 = Math.max(0, pan.getBoundingClientRect().left - stage.getBoundingClientRect().left);
+    return { x0, w: Math.min(W - x0, pan.clientWidth), fit: 0.92 / 0.74 };   // cards nearly fill the narrow view
+  }
   function cardRect() {                              // final card size and spot, in stage pixels
-    const W = stage.clientWidth, H = stage.clientHeight;
-    const w = Math.min(W * 0.64, H * 0.66 * 1.62), h = w / 1.62;
-    return { w, h, x: (W - w) / 2, y: (H - h) / 2 + H * 0.01 };
+    const H = stage.clientHeight, V = viewBox();
+    const w = Math.min(V.w * 0.64 * V.fit, H * 0.66 * 1.62), h = w / 1.62;
+    return { w, h, x: V.x0 + (V.w - w) / 2, y: (H - h) / 2 + H * 0.01 };
   }
   function featureRect(f) {                          // the frames open bigger than the card; each keeps its own shape
-    const W = stage.clientWidth, H = stage.clientHeight, A = (f && f.aspect) || 1.5;
-    const w = Math.min(W * 0.74, H * 0.84 * A), h = w / A;
-    return { w, h, x: (W - w) / 2, y: (H - h) / 2 + H * 0.01 };
+    const H = stage.clientHeight, A = (f && f.aspect) || 1.5, V = viewBox();
+    const w = Math.min(V.w * 0.74 * V.fit, H * 0.84 * A), h = w / A;
+    return { w, h, x: V.x0 + (V.w - w) / 2, y: (H - h) / 2 + H * 0.01 };
   }
   // frames hang on the wall: same perspective mapping as a lifting card, at t = 0
   function hangFeatures(z = 1, ox = 0, oy = 0, except = null) {
@@ -1447,7 +1490,8 @@
   }
   function openPoster(i) {
     if (lb.state) return;
-    lb.state = 'opening'; lb.i = i; lb.t = 0; lb.opener = document.activeElement;
+    lb.state = 'opening'; lb.i = i; lb.t = 0; lb.opener = document.activeElement; lb.openedAt = performance.now();
+    document.documentElement.classList.add('lb-lock');                       // no sideways panning while a piece is open
     mouseFx.hush();
     lb.el = featureAt(i) ? featureAt(i).el : card;
     posterEls.forEach(el => el.classList.remove('hover'));
@@ -1474,10 +1518,13 @@
       veil.classList.remove('on'); world.style.transform = ''; hangFeatures(); invalidate();
       posterEls[lb.i].classList.remove('lifted');
       lb.state = null; lb.i = -1;
+      document.documentElement.classList.remove('lb-lock');
       if (lb.opener && lb.opener.focus) lb.opener.focus({ preventScroll: true });
     });
   }
-  veil.addEventListener('click', closePoster);
+  // a tap opens a piece on pointerup, then the browser fires its click a moment later, onto the veil that
+  // has just appeared: ignore that one, or a tap would open and instantly close the piece on touch screens
+  veil.addEventListener('click', () => { if (performance.now() - (lb.openedAt || 0) > 450) closePoster(); });
   cardClose.addEventListener('click', closePoster);
   features.forEach(f => f.close.addEventListener('click', closePoster));
   hangFeatures();
@@ -1546,7 +1593,7 @@
     bubbleEl.style.left = ((q.x + 1) / 2 * 100) + '%'; bubbleEl.style.top = ((1 - q.y) / 2 * 100) + '%';
   }
   addEventListener('keydown', e => { if (e.key === 'Escape' && bubbleOpen) setBubble(false); });
-  const hint = document.getElementById('hint'), hintDoors = document.getElementById('hint-doors'), pushBar = document.getElementById('push'), pushFill = pushBar.firstElementChild;
+  const hint = document.getElementById('hint'), hintDoors = document.getElementById('hint-doors'), hintDoorsText = document.getElementById('hint-doors-text'), pushBar = document.getElementById('push'), pushFill = pushBar.firstElementChild;
   let lastSig = '';
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -1573,9 +1620,11 @@
     }
     // hint + the little "keep scrolling" bar
     if (now - lastPushAt > 450) pressure *= Math.exp(-dt * 1.5);                  // stop scrolling for a moment and the push fades
-    hint.textContent = mode === 'approach' ? 'scroll or drag to bring the train in'
-      : mode === 'stopped' ? 'keep scrolling or dragging to depart' : mode === 'arriving' ? 'arriving…' : 'departing…';
-    hintDoors.hidden = mode !== 'stopped';                                         // train doors only open at the platform
+    const swipe = panMQ.matches;                                                  // upright phone: swipe words
+    hint.textContent = mode === 'approach' ? (swipe ? 'swipe up to bring the train in, sideways to look around' : 'scroll or drag to bring the train in')
+      : mode === 'stopped' ? (swipe ? 'keep swiping up to depart' : 'keep scrolling or dragging to depart') : mode === 'arriving' ? 'arriving…' : 'departing…';
+    hintDoors.hidden = mode !== 'stopped';
+    hintDoorsText.textContent = matchMedia('(hover: none)').matches ? 'tap a door to open or close it' : 'click a door to open or close it';                                         // train doors only open at the platform
     pushBar.classList.toggle('on', mode === 'stopped' && pressure > 4);
     pushFill.style.width = Math.min(100, pressure / PUSH * 100) + '%';
     // she sways with the train: leans forward as it brakes, back as it pulls away
