@@ -88,13 +88,13 @@
   .feature.is-open, .feature.is-open iframe { pointer-events: auto; }
   .feature__caption {
     display: flex; align-items: baseline; justify-content: space-between; gap: 3cqw;
-    padding: 2.3cqw 1.2cqw 2.6cqw; font-family: 'Space Mono', ui-monospace, monospace; white-space: nowrap;
+    padding: 2cqw 1.2cqw 2.2cqw; font-family: 'Space Mono', ui-monospace, monospace; white-space: nowrap;
   }
   .feature__title { display: inline-flex; align-items: baseline; gap: 1.2cqw; }
-  .feature__year { font-size: 1.75cqw; color: rgba(255,255,255,0.6); font-variant-numeric: tabular-nums; }   /* lighter, like the example */
-  .feature__name { font-size: 1.75cqw; font-weight: 700; color: #fff; text-decoration: none; }
+  .feature__year { font-size: 1.4cqw; color: rgba(255,255,255,0.6); font-variant-numeric: tabular-nums; }   /* lighter, like the example */
+  .feature__name { font-size: 1.4cqw; font-weight: 700; color: #fff; text-decoration: none; }
   .feature__name:hover { text-decoration: underline; text-underline-offset: 0.3em; }
-  .feature__desc { font-size: 1.5cqw; color: rgba(255,255,255,0.72); overflow: hidden; text-overflow: ellipsis; }
+  .feature__desc { font-size: 1.2cqw; color: rgba(255,255,255,0.72); overflow: hidden; text-overflow: ellipsis; }
   /* close: a borderless tab in the frame's own colour, so it reads as part of the frame */
   .feature .card-close { font-size: 1.05cqw; opacity: 0; border: 0; background: var(--sky-dark); color: rgba(255,255,255,0.85); padding: 0.6cqw 1.2cqw; border-radius: 0.8cqw 0.8cqw 0 0; right: 2.6cqw; top: 1px; }
   .feature .card-close:hover { background: var(--sky-dark); color: #fff; text-decoration: underline; text-underline-offset: 0.3em; }
@@ -224,8 +224,8 @@
   /* small screens: the open frame is only a few hundred pixels wide, so its caption and close tab
      keep a readable minimum size instead of scaling down with it */
   @media (max-width: 900px), (max-height: 500px) {
-    .feature__year, .feature__name { font-size: max(1.75cqw, 10.5px); }
-    .feature__desc { font-size: max(1.5cqw, 10px); }
+    .feature__year, .feature__name { font-size: max(1.4cqw, 10.5px); }
+    .feature__desc { font-size: max(1.2cqw, 10px); }
     .feature .card-close { font-size: max(1.05cqw, 11px); padding: 5px 10px; }
     .feature__still span { font-size: max(1.35cqw, 9px); }
   }
