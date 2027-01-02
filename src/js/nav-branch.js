@@ -40,7 +40,7 @@
   if (onWriting) { nav.classList.add('branch-pinned'); stop.classList.add('is-active'); link.setAttribute('aria-current', 'page'); }
 
   // ── place it ──
-  let len = 0, hovering = false, travelled = false, closeTimer = null;
+  let len = 0, hovering = false, travelled = false, closeTimer = null, closing = false;
   function centre(el) {
     const t = track.getBoundingClientRect(), r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2 - t.left, y: r.top + r.height / 2 - t.top };
@@ -73,8 +73,26 @@
   }
 
   // ── hover / keyboard reveal ──
-  function openBranch() { clearTimeout(closeTimer); hovering = true; sync(); }
-  function closeBranch() { clearTimeout(closeTimer); closeTimer = setTimeout(() => { hovering = false; sync(); }, 250); }
+  function openBranch() { clearTimeout(closeTimer); closing = false; if (!hovering) { hovering = true; sync(); } }
+  function closeBranch() {                                   // after a short grace period, so a wobbly path still makes it
+    if (closing) return;
+    closing = true;
+    closeTimer = setTimeout(() => { closing = false; hovering = false; sync(); }, 400);
+  }
+  // While it's open, the branch stays open as long as the pointer is anywhere in the corridor from
+  // the play stop to the writing stop: the play stop itself, plus the box the branch and the writing
+  // stop sit in. (Listening on the elements alone wasn't enough: the nav's other stops sit on top of
+  // the branch's invisible hover strip, so crossing them counted as leaving and the branch closed.)
+  function inCorridor(x, y) {
+    const pad = 12, a = playStop.getBoundingClientRect(), d = playDot.getBoundingClientRect(), s = stop.getBoundingClientRect();
+    const inPlay = x >= a.left - pad && x <= a.right + pad && y >= a.top - pad && y <= a.bottom + pad;
+    const inBranch = x >= d.left - pad && x <= s.right + pad && y >= Math.min(d.top, s.top) - pad && y <= Math.max(a.bottom, s.bottom) + pad;
+    return inPlay || inBranch;
+  }
+  document.addEventListener('pointermove', (e) => {
+    if (!hovering || e.pointerType === 'touch') return;
+    if (inCorridor(e.clientX, e.clientY)) openBranch(); else closeBranch();
+  }, { passive: true });
   [playLink, stop, hit].forEach((el) => {
     el.addEventListener('mouseenter', openBranch);
     el.addEventListener('mouseleave', closeBranch);
